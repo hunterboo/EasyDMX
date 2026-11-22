@@ -1,0 +1,260 @@
+#include "Show.h"
+
+namespace
+{
+    // Profils DMXis du parc actuel (copies des fichiers .dmx)
+    const char* profilHellball =
+        "S\nS,0,5,Off\nV,6,255,Strobe\nR\nD,0,255,\nG\nD,0,255,\nB\nD,0,255,\n"
+        "R\nS,0,5,Still\nV,6,127,Pos\nS,128,255,Speed\nSh\nS,0,5,Off\nV,6,127,Show\nS,128,255,Sound\n";
+
+    const char* profilContest =
+        "Red\nV,0,255,\nGreen\nV,0,255,\nBleu\nV,0,255,\nWhite\nV,0,255,\nAmber\nV,0,255,\n"
+        "UV\nV,0,255,\nDimmer Gen\nV,0,255,\nStrob\nV,0,8,ChC8\n";
+
+    const char* profilPar =
+        "Dim\nD,0,255,\nR\nD,0,255,\nG\nD,0,255,\nB\nD,0,255,\nW\nD,0,255,\n"
+        "STR\nV,0,255,\nFUNC\nV,0,255,\nFN SPD\nV,0,255,\n";
+
+    juce::var tableauVersVar (const std::array<uint8_t, 512>& t)
+    {
+        juce::Array<juce::var> a;
+        a.ensureStorageAllocated (512);
+        for (auto v : t)
+            a.add ((int) v);
+        return a;
+    }
+
+    void varVersTableau (const juce::var& v, std::array<uint8_t, 512>& t)
+    {
+        t.fill (0);
+        if (auto* a = v.getArray())
+            for (int i = 0; i < juce::jmin (512, a->size()); ++i)
+                t[(size_t) i] = (uint8_t) juce::jlimit (0, 255, (int) a->getReference (i));
+    }
+}
+
+Show::Show()
+{
+    cadenas.fill (-1);
+}
+
+juce::Colour Show::couleurParDefaut (int index)
+{
+    static const juce::uint32 palette[] = { 0xff7f77dd, 0xff1d9e75, 0xffd85a30, 0xffd4537e,
+                                            0xff378add, 0xffba7517, 0xff639922, 0xff888780 };
+    return juce::Colour (palette[(size_t) (index % 8)]);
+}
+
+Show Show::parDefaut()
+{
+    Show s;
+
+    auto ajouter = [&s] (const juce::String& nom, int adresse, const char* texte,
+                         const juce::String& fabricant, const juce::String& modele)
+    {
+        Projecteur p;
+        p.nom = nom;
+        p.adresse = adresse;
+        juce::String erreur;
+        Profil::importerDmxisTexte (juce::String::fromUTF8 (texte), fabricant, modele, p.profil, erreur);
+        p.couleur = couleurParDefaut ((int) s.projecteurs.size());
+        s.projecteurs.push_back (p);
+    };
+
+    ajouter ("Hellball",   1, profilHellball, "Varytec", "LED Hellball 3 RGB 6C");
+    ajouter ("Contest",    7, profilContest,  "CONTEST", "irLEDFlat 12x12SIxb ChC8");
+    ajouter ("PAR 1",     15, profilPar,      "UKing",   "LED Par Light RGBW 8 Channel");
+    ajouter ("PAR 2",     23, profilPar,      "UKing",   "LED Par Light RGBW 8 Channel");
+
+    // Le canal FUNC des PAR doit rester à 0 (au-delà de 3 : programmes internes)
+    s.cadenas[21 - 1] = 0;
+    s.cadenas[29 - 1] = 0;
+
+    Banque b;
+    b.nom = "Poune Scenario 1";
+    s.banques.push_back (b);
+    return s;
+}
+
+int Show::proprietaire (int canal) const
+{
+    for (int i = 0; i < (int) projecteurs.size(); ++i)
+    {
+        const auto& p = projecteurs[(size_t) i];
+        if (canal >= p.adresse && canal <= p.dernierCanal())
+            return i;
+    }
+    return -1;
+}
+
+int Show::nbProprietaires (int canal) const
+{
+    int n = 0;
+    for (const auto& p : projecteurs)
+        if (canal >= p.adresse && canal <= p.dernierCanal())
+            ++n;
+    return n;
+}
+
+int Show::prochaineAdresseLibre (int nbCanaux) const
+{
+    for (int debut = 1; debut + nbCanaux - 1 <= 512; ++debut)
+    {
+        bool libre = true;
+        for (int c = debut; c < debut + nbCanaux && libre; ++c)
+            libre = nbProprietaires (c) == 0;
+        if (libre)
+            return debut;
+    }
+    return 1;
+}
+
+const CanalProfil* Show::canalProfil (int canal) const
+{
+    const int i = proprietaire (canal);
+    if (i < 0)
+        return nullptr;
+
+    const auto& p = projecteurs[(size_t) i];
+    const int index = canal - p.adresse;
+    if (index < 0 || index >= p.profil.nbCanaux())
+        return nullptr;
+
+    return &p.profil.canaux[(size_t) index];
+}
+
+juce::var Show::versVar() const
+{
+    auto* o = new juce::DynamicObject();
+    o->setProperty ("format", "AnimateYourSounds.show");
+    o->setProperty ("version", 1);
+    o->setProperty ("canalPresets", canalPresets);
+    o->setProperty ("canalBanques", canalBanques);
+
+    juce::Array<juce::var> listeProj;
+    for (const auto& p : projecteurs)
+    {
+        auto* op = new juce::DynamicObject();
+        op->setProperty ("nom", p.nom);
+        op->setProperty ("adresse", p.adresse);
+        op->setProperty ("couleur", p.couleur.toDisplayString (true));
+        op->setProperty ("profil", p.profil.versVar());
+        listeProj.add (juce::var (op));
+    }
+    o->setProperty ("projecteurs", listeProj);
+
+    juce::Array<juce::var> listeCadenas;
+    for (int c = 0; c < 512; ++c)
+    {
+        if (cadenas[(size_t) c] >= 0)
+        {
+            auto* oc = new juce::DynamicObject();
+            oc->setProperty ("canal", c + 1);
+            oc->setProperty ("valeur", cadenas[(size_t) c]);
+            listeCadenas.add (juce::var (oc));
+        }
+    }
+    o->setProperty ("cadenas", listeCadenas);
+
+    juce::Array<juce::var> listeBanques;
+    for (const auto& b : banques)
+    {
+        auto* ob = new juce::DynamicObject();
+        ob->setProperty ("nom", b.nom);
+
+        juce::Array<juce::var> listePresets;
+        for (const auto& pr : b.presets)
+        {
+            auto* opr = new juce::DynamicObject();
+            opr->setProperty ("nom", pr.nom);
+            opr->setProperty ("fondu", pr.fondu);
+            opr->setProperty ("fonduEnTemps", pr.fonduEnTemps);
+            opr->setProperty ("valeurs", tableauVersVar (pr.valeurs));
+            listePresets.add (juce::var (opr));
+        }
+        ob->setProperty ("presets", listePresets);
+        listeBanques.add (juce::var (ob));
+    }
+    o->setProperty ("banques", listeBanques);
+
+    return juce::var (o);
+}
+
+void Show::depuisVar (const juce::var& v)
+{
+    projecteurs.clear();
+    banques.clear();
+    cadenas.fill (-1);
+
+    canalPresets = juce::jlimit (0, 16, (int) v.getProperty ("canalPresets", 0));
+    canalBanques = juce::jlimit (1, 16, (int) v.getProperty ("canalBanques", 15));
+
+    if (auto* a = v.getProperty ("projecteurs", {}).getArray())
+    {
+        for (const auto& vp : *a)
+        {
+            Projecteur p;
+            p.nom = vp.getProperty ("nom", {}).toString();
+            p.adresse = juce::jlimit (1, 512, (int) vp.getProperty ("adresse", 1));
+            p.couleur = juce::Colour::fromString (vp.getProperty ("couleur", "ff888780").toString());
+            p.profil = Profil::depuisVar (vp.getProperty ("profil", {}));
+            projecteurs.push_back (p);
+        }
+    }
+
+    if (auto* a = v.getProperty ("cadenas", {}).getArray())
+    {
+        for (const auto& vc : *a)
+        {
+            const int c = (int) vc.getProperty ("canal", 0);
+            if (c >= 1 && c <= 512)
+                cadenas[(size_t) (c - 1)] = juce::jlimit (0, 255, (int) vc.getProperty ("valeur", 0));
+        }
+    }
+
+    if (auto* a = v.getProperty ("banques", {}).getArray())
+    {
+        for (const auto& vb : *a)
+        {
+            Banque b;
+            b.nom = vb.getProperty ("nom", {}).toString();
+
+            if (auto* ap = vb.getProperty ("presets", {}).getArray())
+            {
+                for (const auto& vpr : *ap)
+                {
+                    Preset pr;
+                    pr.nom = vpr.getProperty ("nom", {}).toString();
+                    pr.fondu = (double) vpr.getProperty ("fondu", 0.0);
+                    pr.fonduEnTemps = (bool) vpr.getProperty ("fonduEnTemps", false);
+                    varVersTableau (vpr.getProperty ("valeurs", {}), pr.valeurs);
+                    b.presets.push_back (pr);
+                }
+            }
+            banques.push_back (b);
+        }
+    }
+
+    if (banques.empty())
+    {
+        Banque b;
+        b.nom = "Banque 1";
+        banques.push_back (b);
+    }
+}
+
+juce::String Show::versJson() const
+{
+    return juce::JSON::toString (versVar(), false);
+}
+
+bool Show::depuisJson (const juce::String& json)
+{
+    juce::var v;
+    const auto res = juce::JSON::parse (json, v);
+    if (res.failed() || ! v.isObject())
+        return false;
+
+    depuisVar (v);
+    return true;
+}

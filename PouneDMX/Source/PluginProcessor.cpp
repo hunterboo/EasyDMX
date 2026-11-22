@@ -31,39 +31,62 @@ void PouneDmxProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mi
         if (auto pos = tete->getPosition())
         {
             if (auto bpm = pos->getBpm())
-                tempo = *bpm;
+                moteur.tempo = *bpm;
             enLecture = pos->getIsPlaying();
         }
     }
 
+    const int chPresets = moteur.canalPresets.load();
+    const int chBanques = moteur.canalBanques.load();
+
     for (const auto meta : midi)
     {
         const auto msg = meta.getMessage();
-        if (msg.isNoteOn())
-        {
-            derniereNote = msg.getNoteNumber();
-            dernierCanal = msg.getChannel();
-            ++compteurNotes;
-        }
+        if (! msg.isNoteOn())
+            continue;
+
+        const int canal = msg.getChannel();
+        const int note = msg.getNoteNumber();
+
+        derniereNote = note;
+        dernierCanal = canal;
+        ++compteurNotes;
+
+        if (canal == chBanques)
+            moteur.demanderBanqueMidi (note);
+        else if (chPresets == 0 || canal == chPresets)
+            moteur.demanderPresetMidi (note);
     }
 }
 
-void PouneDmxProcessor::testRouge (bool actif)
+bool PouneDmxProcessor::enregistrerShow (const juce::File& f)
 {
-    testRougeActif = actif;
-    sortie.toutAZero();
+    juce::String json;
+    {
+        const juce::ScopedLock l (moteur.verrou);
+        json = moteur.show.versJson();
+    }
 
-    if (! actif)
-        return;
+    f.getParentDirectory().createDirectory();
+    if (! f.replaceWithText (json, false, false, "\n"))
+        return false;
 
-    // Patch actuel (cf. cahier des charges) : intensités + rouge à fond
-    sortie.setCanal (2, 255);   // Hellball : rouge
-    sortie.setCanal (7, 255);   // Contest : rouge
-    sortie.setCanal (13, 255);  // Contest : dimmer
-    sortie.setCanal (15, 255);  // PAR 1 : dimmer
-    sortie.setCanal (16, 255);  // PAR 1 : rouge
-    sortie.setCanal (23, 255);  // PAR 2 : dimmer
-    sortie.setCanal (24, 255);  // PAR 2 : rouge
+    fichierShow = f;
+    return true;
+}
+
+bool PouneDmxProcessor::ouvrirShow (const juce::File& f, juce::String& erreur)
+{
+    Show s;
+    if (! s.depuisJson (f.loadFileAsString()))
+    {
+        erreur = juce::String::fromUTF8 ("Ce fichier n'est pas un show valide : ") + f.getFileName();
+        return false;
+    }
+
+    moteur.remplacerShow (s);
+    fichierShow = f;
+    return true;
 }
 
 juce::AudioProcessorEditor* PouneDmxProcessor::createEditor()
@@ -73,16 +96,40 @@ juce::AudioProcessorEditor* PouneDmxProcessor::createEditor()
 
 void PouneDmxProcessor::getStateInformation (juce::MemoryBlock& destData)
 {
-    // V1 étape 1 : rien à sauvegarder encore
-    juce::ValueTree etatPlugin ("PouneDMX");
-    etatPlugin.setProperty ("version", "0.1.0", nullptr);
-    juce::MemoryOutputStream flux (destData, false);
-    etatPlugin.writeToStream (flux);
+    // Le projet Ableton garde une copie complète du show + le chemin du fichier
+    auto* o = new juce::DynamicObject();
+    o->setProperty ("version", 1);
+    o->setProperty ("fichierShow", fichierShow.getFullPathName());
+    {
+        const juce::ScopedLock l (moteur.verrou);
+        o->setProperty ("show", moteur.show.versVar());
+        o->setProperty ("banqueActive", moteur.banqueActive);
+    }
+    o->setProperty ("master", (double) moteur.master.load());
+
+    const auto json = juce::JSON::toString (juce::var (o), true);
+    destData.replaceAll (json.toRawUTF8(), json.getNumBytesAsUTF8());
 }
 
 void PouneDmxProcessor::setStateInformation (const void* data, int sizeInBytes)
 {
-    juce::ignoreUnused (juce::ValueTree::readFromData (data, (size_t) sizeInBytes));
+    const auto json = juce::String::fromUTF8 (static_cast<const char*> (data), sizeInBytes);
+    juce::var v;
+    if (juce::JSON::parse (json, v).failed() || ! v.isObject())
+        return;
+
+    const auto chemin = v.getProperty ("fichierShow", {}).toString();
+    fichierShow = chemin.isNotEmpty() ? juce::File (chemin) : juce::File();
+
+    Show s;
+    s.depuisVar (v.getProperty ("show", {}));
+    moteur.remplacerShow (s);
+    {
+        const juce::ScopedLock l (moteur.verrou);
+        moteur.banqueActive = juce::jlimit (0, juce::jmax (0, (int) moteur.show.banques.size() - 1),
+                                            (int) v.getProperty ("banqueActive", 0));
+    }
+    moteur.master = (float) (double) v.getProperty ("master", 1.0);
 }
 
 // Point d'entrée exigé par JUCE

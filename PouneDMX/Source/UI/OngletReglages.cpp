@@ -1,0 +1,199 @@
+#include "OngletReglages.h"
+#include "../PluginProcessor.h"
+
+using namespace ui;
+
+namespace
+{
+    juce::File dossierShows()
+    {
+        return juce::File::getSpecialLocation (juce::File::userDocumentsDirectory).getChildFile ("AnimateYourSounds");
+    }
+}
+
+OngletReglages::OngletReglages (PouneDmxProcessor& p) : proc (p)
+{
+    titreFichier.setText ("Fichier de show", juce::dontSendNotification);
+    titreMidi.setText ("Canaux MIDI", juce::dontSendNotification);
+    labelPresets.setText ("Presets :", juce::dontSendNotification);
+    labelBanques.setText ("Banques :", juce::dontSendNotification);
+    aideMidi.setText (fr ("Note N sur le canal des presets = preset N de la banque active. "
+                          "Note N sur le canal des banques = banque N. "
+                          "\"Tous\" accepte tous les canaux sauf celui des banques."),
+                      juce::dontSendNotification);
+
+    for (auto* lbl : { &titreFichier, &titreMidi })
+    {
+        lbl->setFont (police (15.0f, juce::Font::bold));
+        lbl->setColour (juce::Label::textColourId, accent);
+        addAndMakeVisible (*lbl);
+    }
+    for (auto* lbl : { &cheminFichier, &labelPresets, &labelBanques, &aideMidi })
+    {
+        lbl->setColour (juce::Label::textColourId, texteClair);
+        addAndMakeVisible (*lbl);
+    }
+    aideMidi.setColour (juce::Label::textColourId, texteDoux);
+
+    bNouveau.setButtonText (fr ("Nouveau (parc par défaut)"));
+    bOuvrir.setButtonText (fr ("Ouvrir…"));
+    bEnregistrer.setButtonText ("Enregistrer");
+    bEnregistrerSous.setButtonText (fr ("Enregistrer sous…"));
+    bNouveau.onClick = [this] { nouveau(); };
+    bOuvrir.onClick = [this] { ouvrir(); };
+    bEnregistrer.onClick = [this] { enregistrer(); };
+    bEnregistrerSous.onClick = [this] { enregistrerSous(); };
+    for (auto* b : { &bNouveau, &bOuvrir, &bEnregistrer, &bEnregistrerSous })
+    {
+        styleBouton (*b);
+        addAndMakeVisible (*b);
+    }
+
+    canalPresets.addItem ("Tous", 100);
+    for (int c = 1; c <= 16; ++c)
+    {
+        canalPresets.addItem ("Canal " + juce::String (c), c);
+        canalBanques.addItem ("Canal " + juce::String (c), c);
+    }
+    canalPresets.onChange = [this] { appliquerCanaux(); };
+    canalBanques.onChange = [this] { appliquerCanaux(); };
+    addAndMakeVisible (canalPresets);
+    addAndMakeVisible (canalBanques);
+
+    rafraichir();
+}
+
+void OngletReglages::paint (juce::Graphics& g)
+{
+    g.fillAll (fond);
+}
+
+void OngletReglages::resized()
+{
+    auto zone = getLocalBounds().reduced (16);
+
+    titreFichier.setBounds (zone.removeFromTop (26));
+    cheminFichier.setBounds (zone.removeFromTop (24));
+    auto lb = zone.removeFromTop (36);
+    for (auto* b : { &bNouveau, &bOuvrir, &bEnregistrer, &bEnregistrerSous })
+        b->setBounds (lb.removeFromLeft (190).reduced (3));
+
+    zone.removeFromTop (24);
+    titreMidi.setBounds (zone.removeFromTop (26));
+    auto l1 = zone.removeFromTop (32);
+    labelPresets.setBounds (l1.removeFromLeft (90));
+    canalPresets.setBounds (l1.removeFromLeft (160).reduced (2));
+    auto l2 = zone.removeFromTop (32);
+    labelBanques.setBounds (l2.removeFromLeft (90));
+    canalBanques.setBounds (l2.removeFromLeft (160).reduced (2));
+    aideMidi.setBounds (zone.removeFromTop (44));
+}
+
+void OngletReglages::rafraichir()
+{
+    cheminFichier.setText (proc.fichierShow == juce::File()
+                               ? fr ("Pas encore enregistré (le show est gardé dans le projet Ableton)")
+                               : proc.fichierShow.getFullPathName(),
+                           juce::dontSendNotification);
+
+    auto& m = proc.getMoteur();
+    int cp = 0, cb = 15;
+    {
+        const juce::ScopedLock l (m.verrou);
+        cp = m.show.canalPresets;
+        cb = m.show.canalBanques;
+    }
+    majEnCours = true;
+    canalPresets.setSelectedId (cp == 0 ? 100 : cp, juce::dontSendNotification);
+    canalBanques.setSelectedId (cb, juce::dontSendNotification);
+    majEnCours = false;
+}
+
+void OngletReglages::appliquerCanaux()
+{
+    if (majEnCours)
+        return;
+
+    auto& m = proc.getMoteur();
+    const juce::ScopedLock l (m.verrou);
+    const int id = canalPresets.getSelectedId();
+    m.show.canalPresets = id == 100 ? 0 : id;
+    m.show.canalBanques = juce::jmax (1, canalBanques.getSelectedId());
+    m.majTopologie();
+}
+
+void OngletReglages::nouveau()
+{
+    juce::AlertWindow::showOkCancelBox (juce::MessageBoxIconType::QuestionIcon, "Nouveau show",
+        fr ("Remplacer le show actuel par le parc par défaut (4 projecteurs, une banque vide) ?"),
+        "Remplacer", "Annuler", this,
+        juce::ModalCallbackFunction::create ([this] (int r)
+        {
+            if (r != 1)
+                return;
+            proc.getMoteur().remplacerShow (Show::parDefaut());
+            proc.fichierShow = juce::File();
+            rafraichir();
+            if (onShowRemplace)
+                onShowRemplace();
+        }));
+}
+
+void OngletReglages::ouvrir()
+{
+    dossierShows().createDirectory();
+    selecteur = std::make_unique<juce::FileChooser> ("Ouvrir un show", dossierShows(), "*.json");
+    selecteur->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles,
+                            [this] (const juce::FileChooser& fc)
+    {
+        const auto f = fc.getResult();
+        if (! f.existsAsFile())
+            return;
+
+        juce::String err;
+        if (! proc.ouvrirShow (f, err))
+        {
+            message (this, "Ouverture impossible", err);
+            return;
+        }
+        rafraichir();
+        if (onShowRemplace)
+            onShowRemplace();
+    });
+}
+
+void OngletReglages::enregistrer()
+{
+    if (proc.fichierShow == juce::File())
+    {
+        enregistrerSous();
+        return;
+    }
+
+    if (! proc.enregistrerShow (proc.fichierShow))
+        message (this, "Enregistrement impossible", proc.fichierShow.getFullPathName());
+    rafraichir();
+}
+
+void OngletReglages::enregistrerSous()
+{
+    dossierShows().createDirectory();
+    const auto defaut = proc.fichierShow != juce::File() ? proc.fichierShow
+                                                         : dossierShows().getChildFile ("Poune.show.json");
+    selecteur = std::make_unique<juce::FileChooser> ("Enregistrer le show", defaut, "*.json");
+    selecteur->launchAsync (juce::FileBrowserComponent::saveMode
+                                | juce::FileBrowserComponent::canSelectFiles
+                                | juce::FileBrowserComponent::warnAboutOverwriting,
+                            [this] (const juce::FileChooser& fc)
+    {
+        auto f = fc.getResult();
+        if (f == juce::File())
+            return;
+        if (! f.hasFileExtension ("json"))
+            f = f.withFileExtension ("json");
+
+        if (! proc.enregistrerShow (f))
+            message (this, "Enregistrement impossible", f.getFullPathName());
+        rafraichir();
+    });
+}

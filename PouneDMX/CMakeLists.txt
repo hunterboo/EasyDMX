@@ -32,7 +32,14 @@ juce_add_plugin(PouneDMX
 target_sources(PouneDMX PRIVATE
     Source/PluginProcessor.cpp
     Source/PluginEditor.cpp
-    Source/EnttecOpenDmx.cpp)
+    Source/EnttecOpenDmx.cpp
+    Source/Moteur.cpp
+    Source/Model/Profil.cpp
+    Source/Model/Show.cpp
+    Source/UI/OngletPatch.cpp
+    Source/UI/OngletFaders.cpp
+    Source/UI/OngletPresets.cpp
+    Source/UI/OngletReglages.cpp)
 
 target_compile_definitions(PouneDMX PUBLIC
     JUCE_WEB_BROWSER=0

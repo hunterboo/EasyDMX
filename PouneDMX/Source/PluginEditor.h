@@ -2,6 +2,10 @@
 
 #include <juce_audio_utils/juce_audio_utils.h>
 #include "PluginProcessor.h"
+#include "UI/OngletPatch.h"
+#include "UI/OngletFaders.h"
+#include "UI/OngletPresets.h"
+#include "UI/OngletReglages.h"
 
 // Voyant rond (vert / orange / rouge)
 class Voyant : public juce::Component
@@ -20,27 +24,11 @@ private:
     juce::Colour couleur { juce::Colours::grey };
 };
 
-// Onglet provisoire : sera remplacé au fil de la V1
-class OngletAVenir : public juce::Component
-{
-public:
-    explicit OngletAVenir (const juce::String& texte)
-    {
-        message.setText (texte, juce::dontSendNotification);
-        message.setJustificationType (juce::Justification::centred);
-        message.setColour (juce::Label::textColourId, juce::Colours::lightgrey);
-        addAndMakeVisible (message);
-    }
-    void resized() override { message.setBounds (getLocalBounds()); }
-private:
-    juce::Label message;
-};
-
 class PouneDmxEditor : public juce::AudioProcessorEditor, private juce::Timer
 {
 public:
     explicit PouneDmxEditor (PouneDmxProcessor&);
-    ~PouneDmxEditor() override = default;
+    ~PouneDmxEditor() override;
 
     void paint (juce::Graphics&) override;
     void resized() override;
@@ -55,8 +43,18 @@ private:
     juce::Label etatSortie;
     juce::Label infoMidi;
     juce::Label infoTempo;
-    juce::TextButton boutonTest;
+    juce::Label labelMaster;
+    juce::Slider master;
+    juce::TextButton boutonNoir;
+
+    OngletPatch ongletPatch;
+    OngletFaders ongletFaders;
+    OngletPresets ongletPresets;
+    OngletReglages ongletReglages;
     juce::TabbedComponent onglets { juce::TabbedButtonBar::TabsAtTop };
+
+    int vuTopologie = -1;
+    int vuSelection = -1;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (PouneDmxEditor)
 };

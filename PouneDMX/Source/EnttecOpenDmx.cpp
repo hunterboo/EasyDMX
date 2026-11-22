@@ -1,4 +1,5 @@
 #include "EnttecOpenDmx.h"
+#include <algorithm>
 
 namespace
 {
@@ -47,6 +48,12 @@ void EnttecOpenDmx::toutAZero()
 {
     const juce::SpinLock::ScopedLockType l (verrouDonnees);
     univers.fill (0);
+}
+
+void EnttecOpenDmx::setUnivers (const std::array<uint8_t, 512>& valeurs)
+{
+    const juce::SpinLock::ScopedLockType l (verrouDonnees);
+    std::copy (valeurs.begin(), valeurs.end(), univers.begin() + 1);
 }
 
 juce::String EnttecOpenDmx::getMessage() const

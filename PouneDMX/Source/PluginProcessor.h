@@ -2,6 +2,7 @@
 
 #include <juce_audio_processors/juce_audio_processors.h>
 #include "EnttecOpenDmx.h"
+#include "Moteur.h"
 
 class PouneDmxProcessor : public juce::AudioProcessor
 {
@@ -33,25 +34,23 @@ public:
     void getStateInformation (juce::MemoryBlock& destData) override;
     void setStateInformation (const void* data, int sizeInBytes) override;
 
-    // --- Accès pour l'interface ---
     EnttecOpenDmx& getSortie() noexcept { return sortie; }
+    Moteur& getMoteur() noexcept { return moteur; }
 
-    // Dernière note MIDI reçue (pour vérifier la chaîne Ableton -> VST)
+    // Fichier de show (vide = pas encore enregistré)
+    juce::File fichierShow;
+    bool enregistrerShow (const juce::File& f);
+    bool ouvrirShow (const juce::File& f, juce::String& erreur);
+
+    // Dernière note MIDI reçue (affichée dans le bandeau)
     std::atomic<int> derniereNote { -1 };
     std::atomic<int> dernierCanal { 0 };
     std::atomic<int> compteurNotes { 0 };
-
-    // Tempo et transport de l'hôte (préparation de la V2)
-    std::atomic<double> tempo { 120.0 };
     std::atomic<bool> enLecture { false };
 
-    // Test de la chaîne DMX : tous les projecteurs du parc actuel en rouge
-    void testRouge (bool actif);
-    bool isTestRougeActif() const noexcept { return testRougeActif; }
-
 private:
-    EnttecOpenDmx sortie;
-    bool testRougeActif = false;
+    EnttecOpenDmx sortie;   // déclarée avant le moteur (le moteur l'utilise)
+    Moteur moteur { sortie };
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (PouneDmxProcessor)
 };

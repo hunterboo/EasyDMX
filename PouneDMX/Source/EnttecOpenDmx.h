@@ -30,6 +30,7 @@ public:
     // canal : 1 à 512
     void setCanal (int canal, uint8_t valeur);
     void toutAZero();
+    void setUnivers (const std::array<uint8_t, 512>& valeurs);
 
     Etat getEtat() const noexcept { return etat.load(); }
     juce::String getMessage() const;
