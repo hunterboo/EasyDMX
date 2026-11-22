@@ -263,7 +263,7 @@ void ContenuFaders::mettreAJourValeurs()
         const int v = cad >= 0 ? cad : (int) valeurs[(size_t) i];
         const auto* cp = moteur.show.canalProfil (b->canal);
         b->mettreAJour (v, cad, cp != nullptr ? cp->libellePour (v) : juce::String(),
-                        moteur.oscillateurs[(size_t) i].actif);
+                        moteur.aUnOscillateur (b->canal));
     }
 }
 
