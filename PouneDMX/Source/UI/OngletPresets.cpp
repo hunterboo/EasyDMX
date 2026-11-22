@@ -96,8 +96,9 @@ void OngletPresets::ModelePresets::paintListBoxItem (int row, juce::Graphics& g,
     const int largeurJauges = nbProj * (largeurJauge + ecart);
     int x = w - 115 - largeurJauges - 8;
 
-    for (const auto& proj : m.show.projecteurs)
+    for (const int index : m.show.indicesParOrdre())
     {
+        const auto& proj = m.show.projecteurs[(size_t) index];
         const auto a = Apercu::calculer (proj, valeurs.data());
         auto zone = juce::Rectangle<float> ((float) x, 5.0f, (float) largeurJauge, (float) h - 10.0f);
         dessinerJauge (g, zone, a);

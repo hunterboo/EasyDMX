@@ -173,13 +173,14 @@ void ContenuFaders::reconstruire()
 
     {
         const juce::ScopedLock l (moteur.verrou);
-        for (const auto& p : moteur.show.projecteurs)
+        for (const int index : moteur.show.indicesParOrdre())
         {
+            const auto& p = moteur.show.projecteurs[(size_t) index];
             Groupe gr;
-            gr.nom = p.nom;
+            gr.nom = juce::String (p.ordre) + ". " + p.nom;
             gr.couleur = p.couleur;
             gr.premier = (int) bandes.size();
-            gr.projecteur = (int) groupes.size();
+            gr.projecteur = index;
 
             for (int i = 0; i < p.profil.nbCanaux(); ++i)
             {

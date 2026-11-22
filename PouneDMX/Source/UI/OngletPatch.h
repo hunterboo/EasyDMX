@@ -55,12 +55,15 @@ private:
     void changerAdresse();
     void supprimer();
     void modifierTypologie();
+    void changerOrdre();
+    int indexSelectionne();          // index du projecteur sélectionné (-1 si aucun)
+    int indexDeLigne (int ligne);    // la liste est triée par ordre
 
     Moteur& moteur;
     GrilleCanaux grille;
     DetailProjecteur detail;
     juce::ListBox liste;
     juce::Label titreListe, titreGrille, infoConflits;
-    juce::TextButton boutonAjouter, boutonRenommer, boutonAdresse, boutonSupprimer, boutonTypologie;
+    juce::TextButton boutonAjouter, boutonRenommer, boutonAdresse, boutonSupprimer, boutonTypologie, boutonOrdre;
     std::unique_ptr<juce::FileChooser> selecteur;
 };

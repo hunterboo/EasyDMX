@@ -11,6 +11,7 @@ struct Projecteur
     int adresse = 1;              // premier canal DMX (1 à 512)
     Profil profil;
     juce::Colour couleur;
+    int ordre = 1;                // position d'affichage (Faders, jauges des presets)
 
     int dernierCanal() const { return adresse + profil.nbCanaux() - 1; }
 };
@@ -61,6 +62,9 @@ struct Show
     static Show parDefaut();       // le parc actuel de la session Poune
 
     int proprietaire (int canal) const;       // index du projecteur, -1 si aucun
+    std::vector<int> indicesParOrdre() const; // index des projecteurs triés par ordre
+    void renumeroterOrdres();                 // ordres 1..N sans trou, ordre relatif conservé
+    int prochainOrdre() const { return (int) projecteurs.size() + 1; }
     int nbProprietaires (int canal) const;    // > 1 = chevauchement
     int prochaineAdresseLibre (int nbCanaux) const;
     const CanalProfil* canalProfil (int canal) const;

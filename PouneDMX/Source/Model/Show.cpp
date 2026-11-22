@@ -1,5 +1,7 @@
 #include "Show.h"
 #include <cmath>
+#include <algorithm>
+#include <numeric>
 
 namespace
 {
@@ -86,6 +88,7 @@ Show Show::parDefaut()
         juce::String erreur;
         Profil::importerDmxisTexte (juce::String::fromUTF8 (texte), fabricant, modele, p.profil, erreur);
         p.couleur = couleurParDefaut ((int) s.projecteurs.size());
+        p.ordre = (int) s.projecteurs.size() + 1;
         s.projecteurs.push_back (p);
     };
 
@@ -115,6 +118,26 @@ int Show::proprietaire (int canal) const
             return i;
     }
     return -1;
+}
+
+std::vector<int> Show::indicesParOrdre() const
+{
+    std::vector<int> idx ((size_t) projecteurs.size());
+    std::iota (idx.begin(), idx.end(), 0);
+    std::stable_sort (idx.begin(), idx.end(), [this] (int a, int b)
+    {
+        const auto& pa = projecteurs[(size_t) a];
+        const auto& pb = projecteurs[(size_t) b];
+        return pa.ordre != pb.ordre ? pa.ordre < pb.ordre : pa.adresse < pb.adresse;
+    });
+    return idx;
+}
+
+void Show::renumeroterOrdres()
+{
+    const auto idx = indicesParOrdre();
+    for (int r = 0; r < (int) idx.size(); ++r)
+        projecteurs[(size_t) idx[(size_t) r]].ordre = r + 1;
 }
 
 int Show::nbProprietaires (int canal) const
@@ -167,6 +190,7 @@ juce::var Show::versVar() const
         auto* op = new juce::DynamicObject();
         op->setProperty ("nom", p.nom);
         op->setProperty ("adresse", p.adresse);
+        op->setProperty ("ordre", p.ordre);
         op->setProperty ("couleur", p.couleur.toDisplayString (true));
         op->setProperty ("profil", p.profil.versVar());
         listeProj.add (juce::var (op));
@@ -245,9 +269,12 @@ void Show::depuisVar (const juce::var& v)
             p.adresse = juce::jlimit (1, 512, (int) vp.getProperty ("adresse", 1));
             p.couleur = juce::Colour::fromString (vp.getProperty ("couleur", "ff888780").toString());
             p.profil = Profil::depuisVar (vp.getProperty ("profil", {}));
+            p.ordre = (int) vp.getProperty ("ordre", (int) projecteurs.size() + 1);
             projecteurs.push_back (p);
         }
     }
+
+    renumeroterOrdres();
 
     if (auto* a = v.getProperty ("cadenas", {}).getArray())
     {

@@ -166,9 +166,11 @@ OngletPatch::OngletPatch (Moteur& m) : moteur (m), grille (m), detail (m)
     boutonRenommer.onClick  = [this] { renommer(); };
     boutonAdresse.onClick   = [this] { changerAdresse(); };
     boutonSupprimer.onClick = [this] { supprimer(); };
-    boutonTypologie.setButtonText (fr ("Typologie…"));
+    boutonTypologie.setButtonText (fr ("Modifier le spot…"));
+    boutonOrdre.setButtonText (fr ("Ordre…"));
+    boutonOrdre.onClick = [this] { changerOrdre(); };
     boutonTypologie.onClick = [this] { modifierTypologie(); };
-    for (auto* b : { &boutonAjouter, &boutonRenommer, &boutonAdresse, &boutonSupprimer, &boutonTypologie })
+    for (auto* b : { &boutonAjouter, &boutonRenommer, &boutonAdresse, &boutonSupprimer, &boutonTypologie, &boutonOrdre })
     {
         styleBouton (*b);
         addAndMakeVisible (*b);
@@ -193,6 +195,7 @@ void OngletPatch::resized()
     auto l1 = boutons.removeFromTop (32);
     boutonAjouter.setBounds (l1.reduced (2));
     auto l0 = boutons.removeFromTop (34).withTrimmedTop (2);
+    boutonOrdre.setBounds (l0.removeFromRight (80).reduced (2));
     boutonTypologie.setBounds (l0.reduced (2));
     auto l2 = boutons.removeFromTop (34).withTrimmedTop (2);
     const int w = l2.getWidth() / 3;
@@ -237,7 +240,10 @@ void OngletPatch::paintListBoxItem (int row, juce::Graphics& g, int w, int h, bo
     if (row < 0 || row >= (int) moteur.show.projecteurs.size())
         return;
 
-    const auto& p = moteur.show.projecteurs[(size_t) row];
+    const int index = indexDeLigne (row);
+    if (index < 0)
+        return;
+    const auto& p = moteur.show.projecteurs[(size_t) index];
     if (selected)
     {
         g.setColour (p.couleur.withAlpha (0.25f));
@@ -249,7 +255,7 @@ void OngletPatch::paintListBoxItem (int row, juce::Graphics& g, int w, int h, bo
 
     g.setColour (texteClair);
     g.setFont (police (14.0f, juce::Font::bold));
-    g.drawText (p.nom, 12, 3, w - 16, 18, juce::Justification::centredLeft, true);
+    g.drawText (juce::String (p.ordre) + ". " + p.nom, 12, 3, w - 16, 18, juce::Justification::centredLeft, true);
 
     g.setColour (texteDoux);
     g.setFont (police (12.0f));
@@ -258,10 +264,23 @@ void OngletPatch::paintListBoxItem (int row, juce::Graphics& g, int w, int h, bo
                 12, 21, w - 16, 16, juce::Justification::centredLeft, true);
 }
 
+int OngletPatch::indexDeLigne (int ligne)
+{
+    const juce::ScopedLock l (moteur.verrou);
+    const auto idx = moteur.show.indicesParOrdre();
+    return ligne >= 0 && ligne < (int) idx.size() ? idx[(size_t) ligne] : -1;
+}
+
+int OngletPatch::indexSelectionne()
+{
+    return indexDeLigne (liste.getSelectedRow());
+}
+
 void OngletPatch::selectedRowsChanged (int lastRowSelected)
 {
-    grille.selection = lastRowSelected;
-    detail.selection = lastRowSelected;
+    const int index = indexDeLigne (lastRowSelected);
+    grille.selection = index;
+    detail.selection = index;
     grille.repaint();
     detail.repaint();
 }
@@ -273,7 +292,15 @@ void OngletPatch::listBoxItemDoubleClicked (int, const juce::MouseEvent&)
 
 void OngletPatch::selectionner (int index)
 {
-    liste.selectRow (index);
+    int ligne = -1;
+    {
+        const juce::ScopedLock l (moteur.verrou);
+        const auto idx = moteur.show.indicesParOrdre();
+        for (int r = 0; r < (int) idx.size(); ++r)
+            if (idx[(size_t) r] == index)
+                ligne = r;
+    }
+    liste.selectRow (ligne);
 }
 
 void OngletPatch::ajouterProjecteur()
@@ -310,6 +337,7 @@ void OngletPatch::ajouterProjecteur()
                 p.nom = confirme.modele;
                 p.adresse = show.prochaineAdresseLibre (confirme.nbCanaux());
                 p.couleur = Show::couleurParDefaut ((int) show.projecteurs.size());
+                p.ordre = show.prochainOrdre();
 
                 for (int i = 0; i < (int) verrouiller.size(); ++i)
                 {
@@ -330,7 +358,7 @@ void OngletPatch::ajouterProjecteur()
 
 void OngletPatch::renommer()
 {
-    const int i = liste.getSelectedRow();
+    const int i = indexSelectionne();
     juce::String nom;
     {
         const juce::ScopedLock l (moteur.verrou);
@@ -355,7 +383,7 @@ void OngletPatch::renommer()
 
 void OngletPatch::changerAdresse()
 {
-    const int i = liste.getSelectedRow();
+    const int i = indexSelectionne();
     int adresse = 1;
     {
         const juce::ScopedLock l (moteur.verrou);
@@ -384,12 +412,13 @@ void OngletPatch::changerAdresse()
 
 void OngletPatch::supprimer()
 {
-    const int i = liste.getSelectedRow();
+    const int i = indexSelectionne();
     {
         const juce::ScopedLock l (moteur.verrou);
         if (i < 0 || i >= (int) moteur.show.projecteurs.size())
             return;
         moteur.show.projecteurs.erase (moteur.show.projecteurs.begin() + i);
+        moteur.show.renumeroterOrdres();
         moteur.majTopologie();
     }
     liste.deselectAllRows();
@@ -398,7 +427,7 @@ void OngletPatch::supprimer()
 
 void OngletPatch::modifierTypologie()
 {
-    const int i = liste.getSelectedRow();
+    const int i = indexSelectionne();
     Profil profil;
     {
         const juce::ScopedLock l (moteur.verrou);
@@ -420,5 +449,79 @@ void OngletPatch::modifierTypologie()
             moteur.majTopologie();
         }
         rafraichir();
+    });
+}
+
+void OngletPatch::changerOrdre()
+{
+    const int i = indexSelectionne();
+    int ordre = 1, nb = 0;
+    juce::String nom;
+    {
+        const juce::ScopedLock l (moteur.verrou);
+        if (i < 0 || i >= (int) moteur.show.projecteurs.size())
+            return;
+        ordre = moteur.show.projecteurs[(size_t) i].ordre;
+        nom = moteur.show.projecteurs[(size_t) i].nom;
+        nb = (int) moteur.show.projecteurs.size();
+    }
+
+    demanderTexte (this, fr ("Ordre de \"") + nom + fr ("\" (1 à ") + juce::String (nb) + ")", juce::String (ordre),
+                   [this, i, ordre, nb, nom] (juce::String texte)
+    {
+        const int nouveau = texte.getIntValue();
+        if (nouveau < 1 || nouveau > nb)
+        {
+            message (this, fr ("Ordre invalide"), fr ("Saisissez un nombre entre 1 et ") + juce::String (nb) + ".");
+            return;
+        }
+        if (nouveau == ordre)
+            return;
+
+        // Un autre spot occupe-t-il déjà cette position ?
+        int occupant = -1;
+        juce::String nomOccupant;
+        {
+            const juce::ScopedLock l (moteur.verrou);
+            for (int k = 0; k < (int) moteur.show.projecteurs.size(); ++k)
+                if (k != i && moteur.show.projecteurs[(size_t) k].ordre == nouveau)
+                {
+                    occupant = k;
+                    nomOccupant = moteur.show.projecteurs[(size_t) k].nom;
+                }
+        }
+
+        auto appliquer = [this, i, occupant, nouveau, ordre]
+        {
+            {
+                const juce::ScopedLock l (moteur.verrou);
+                if (i < (int) moteur.show.projecteurs.size())
+                    moteur.show.projecteurs[(size_t) i].ordre = nouveau;
+                // L'occupant prend la position libérée
+                if (occupant >= 0 && occupant < (int) moteur.show.projecteurs.size())
+                    moteur.show.projecteurs[(size_t) occupant].ordre = ordre;
+                moteur.show.renumeroterOrdres();
+                moteur.majTopologie();
+            }
+            rafraichir();
+            selectionner (i);
+        };
+
+        if (occupant < 0)
+        {
+            appliquer();
+            return;
+        }
+
+        juce::AlertWindow::showOkCancelBox (juce::MessageBoxIconType::QuestionIcon, fr ("Position déjà utilisée"),
+            fr ("La position n°") + juce::String (nouveau) + fr (" est déjà occupée par \"") + nomOccupant + "\".\n\n"
+                + fr ("Déplacer \"") + nomOccupant + fr ("\" en n°") + juce::String (ordre)
+                + fr (" (la position libérée par \"") + nom + "\") ?",
+            fr ("Déplacer"), "Annuler", this,
+            juce::ModalCallbackFunction::create ([appliquer] (int r)
+            {
+                if (r == 1)
+                    appliquer();
+            }));
     });
 }
