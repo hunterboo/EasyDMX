@@ -115,6 +115,12 @@ void Moteur::majPositionHote (double ppq, bool lecture) noexcept
     lectureHote = lecture;
 }
 
+std::array<uint8_t, 512> Moteur::getValeursOscillees() const
+{
+    const juce::ScopedLock l (verrou);
+    return oscillees;
+}
+
 void Moteur::rappelerPreset (int banque, int preset)
 {
     const juce::ScopedLock l (verrou);
@@ -255,7 +261,8 @@ void Moteur::hiResTimerCallback()
 
             const auto& osc = oscillateurs[i];
             if (osc.actif)
-                v += osc.amount / 100.0f * 255.0f * osc.onde (temps, (int) i);
+                v = juce::jlimit (0.0f, 255.0f, v + osc.amount / 100.0f * 255.0f * osc.onde (temps, (int) i));
+            oscillees[i] = (uint8_t) juce::roundToInt (v);
 
             if (show.cadenas[i] >= 0)
                 v = (float) show.cadenas[i];

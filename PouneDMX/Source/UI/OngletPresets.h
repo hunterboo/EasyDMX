@@ -12,6 +12,7 @@ public:
     void resized() override;
     void paint (juce::Graphics&) override;
     void rafraichir();   // sélection / contenu modifiés
+    void animer();       // appelé à chaque tick de l'éditeur
 
 private:
     // Liste des banques

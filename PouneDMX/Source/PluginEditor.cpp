@@ -153,4 +153,5 @@ void PouneDmxEditor::timerCallback()
     }
 
     ongletFaders.rafraichir (topoModifiee);
+    ongletPresets.animer();
 }

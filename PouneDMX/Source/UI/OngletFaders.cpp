@@ -121,8 +121,27 @@ void BandeFader::mouseDown (const juce::MouseEvent&)
         onClic (canal);
 }
 
-void BandeFader::mettreAJour (int v, int cad, const juce::String& lib, bool osc)
+void BandeFader::paintOverChildren (juce::Graphics& g)
 {
+    if (! oscille)
+        return;
+
+    // Repère de la valeur de référence pendant que le fader suit l'oscillateur
+    const auto zone = fader.getBounds().toFloat();
+    const float y = zone.getBottom() - zone.getHeight() * (float) reference / 255.0f;
+    g.setColour (accent);
+    g.fillRect (zone.getX() - 3.0f, y - 1.0f, zone.getWidth() + 6.0f, 2.0f);
+}
+
+void BandeFader::mettreAJour (int v, int ref, int cad, const juce::String& lib, bool osc)
+{
+    if (osc != oscille || ref != reference)
+    {
+        oscille = osc;
+        reference = ref;
+        repaint();
+    }
+
     const auto texteType = osc ? (abregeType.isEmpty() ? juce::String ("~") : abregeType + " ~") : abregeType;
     if (type.getText() != texteType)
     {
@@ -248,6 +267,7 @@ void ContenuFaders::mettreAJourValeurs()
         return;
 
     const auto valeurs = moteur.getValeurs();
+    const auto oscillees = moteur.getValeursOscillees();
     const auto sortie = moteur.getSortie();
     const juce::ScopedLock l (moteur.verrou);
 
@@ -260,10 +280,11 @@ void ContenuFaders::mettreAJourValeurs()
     {
         const int i = b->canal - 1;
         const int cad = moteur.show.cadenas[(size_t) i];
-        const int v = cad >= 0 ? cad : (int) valeurs[(size_t) i];
+        const bool osc = moteur.aUnOscillateur (b->canal);
+        const int ref = cad >= 0 ? cad : (int) valeurs[(size_t) i];
+        const int v = cad >= 0 ? cad : (osc ? (int) oscillees[(size_t) i] : ref);
         const auto* cp = moteur.show.canalProfil (b->canal);
-        b->mettreAJour (v, cad, cp != nullptr ? cp->libellePour (v) : juce::String(),
-                        moteur.aUnOscillateur (b->canal));
+        b->mettreAJour (v, ref, cad, cp != nullptr ? cp->libellePour (v) : juce::String(), osc);
     }
 }
 

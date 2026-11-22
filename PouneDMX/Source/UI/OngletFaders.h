@@ -21,7 +21,9 @@ public:
 
     void resized() override;
     void paint (juce::Graphics&) override;
-    void mettreAJour (int valeur, int cadenas, const juce::String& libelle, bool oscillateur);
+    // valeur affichée (oscillateur compris) et valeur de référence (position de base du fader)
+    void mettreAJour (int valeur, int reference, int cadenas, const juce::String& libelle, bool oscillateur);
+    void paintOverChildren (juce::Graphics&) override;
     void mouseDown (const juce::MouseEvent&) override;
     void setSelectionne (bool s) { if (s != selectionne) { selectionne = s; repaint(); } }
 
@@ -37,6 +39,8 @@ private:
     BoutonVerrou cadenas;
     bool miseAJourEnCours = false;
     bool selectionne = false;
+    bool oscille = false;
+    int reference = 0;
     juce::String abregeType;
 };
 

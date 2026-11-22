@@ -78,11 +78,18 @@ void OngletPresets::ModelePresets::paintListBoxItem (int row, juce::Graphics& g,
     g.setFont (police (12.0f));
     g.drawText (fr ("note ") + juce::String (row) + "  " + nomNote (row), 12, 0, 110, h, juce::Justification::centredLeft);
 
-    // Prévisualisation : une jauge par projecteur (valeurs du preset, verrous compris)
+    // Prévisualisation : une jauge par projecteur (valeurs du preset, oscillateurs animés, verrous compris)
+    const double temps = m.getTempsMusical();
     std::array<uint8_t, 512> valeurs = p.valeurs;
     for (size_t i = 0; i < 512; ++i)
+    {
+        const auto& o = p.oscillateurs[i];
+        if (o.actif)
+            valeurs[i] = (uint8_t) juce::jlimit (0, 255, juce::roundToInt ((float) valeurs[i]
+                             + o.amount / 100.0f * 255.0f * o.onde (temps, (int) i)));
         if (m.show.cadenas[i] >= 0)
             valeurs[i] = (uint8_t) m.show.cadenas[i];
+    }
 
     const int nbProj = (int) m.show.projecteurs.size();
     const int largeurJauge = 9, ecart = 4;
@@ -144,7 +151,7 @@ OngletPresets::OngletPresets (Moteur& m) : moteur (m)
     titrePresets.setText (fr ("Presets de la banque active : un clic rappelle la scène"), juce::dontSendNotification);
     labelFondu.setText (fr ("Fondu du preset :"), juce::dontSendNotification);
     aide.setText (fr ("\"Nouveau\" et \"Enregistrer\" capturent l'état actuel des faders. "
-                      "Note MIDI N = preset N de la banque active. Jauges : aperçu par projecteur (contour orange = oscillateur)."),
+                      "Note MIDI N = preset N de la banque active. Jauges : aperçu animé par projecteur (contour orange = oscillateur)."),
                   juce::dontSendNotification);
     for (auto* lbl : { &titreBanques, &titrePresets, &labelFondu, &aide })
     {
@@ -229,6 +236,13 @@ void OngletPresets::resized()
         b->setBounds (bp.removeFromLeft (wp).reduced (2));
 
     listePresets.setBounds (zone.withTrimmedBottom (4));
+}
+
+void OngletPresets::animer()
+{
+    // Les jauges des presets avec oscillateurs bougent en continu
+    if (isShowing())
+        listePresets.repaint();
 }
 
 void OngletPresets::rafraichir()

@@ -29,6 +29,8 @@ public:
     void setValeur (int canal, int valeur);
     std::array<uint8_t, 512> getValeurs() const;
     std::array<uint8_t, 512> getSortie() const;
+    // Valeurs des faders oscillateurs compris (avant verrous, noir et master)
+    std::array<uint8_t, 512> getValeursOscillees() const;
 
     // Oscillateurs en direct (ceux du preset rappelé, modifiables dans l'onglet Faders)
     void setOscillateur (int canal, const Oscillateur& o);
@@ -71,6 +73,7 @@ private:
     std::array<bool, 512> masterApplique {};
     std::array<bool, 512> estCouleur {};   // mis à 0 par le bouton Noir
     std::array<uint8_t, 512> dernierEnvoi {};
+    std::array<uint8_t, 512> oscillees {};
 
     bool fonduEnCours = false;
     double fonduDuree = 0.0;
