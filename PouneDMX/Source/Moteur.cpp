@@ -84,6 +84,37 @@ std::array<uint8_t, 512> Moteur::getSortie() const
     return dernierEnvoi;
 }
 
+void Moteur::setOscillateur (int canal, const Oscillateur& o)
+{
+    if (canal < 1 || canal > 512)
+        return;
+    const juce::ScopedLock l (verrou);
+    oscillateurs[(size_t) (canal - 1)] = o;
+}
+
+Oscillateur Moteur::getOscillateur (int canal) const
+{
+    if (canal < 1 || canal > 512)
+        return {};
+    const juce::ScopedLock l (verrou);
+    return oscillateurs[(size_t) (canal - 1)];
+}
+
+bool Moteur::aUnOscillateur (int canal) const
+{
+    if (canal < 1 || canal > 512)
+        return false;
+    const juce::ScopedLock l (verrou);
+    return oscillateurs[(size_t) (canal - 1)].actif;
+}
+
+void Moteur::majPositionHote (double ppq, bool lecture) noexcept
+{
+    ppqHote = ppq;
+    instantHote = juce::Time::getMillisecondCounterHiRes() / 1000.0;
+    lectureHote = lecture;
+}
+
 void Moteur::rappelerPreset (int banque, int preset)
 {
     const juce::ScopedLock l (verrou);
@@ -107,6 +138,8 @@ void Moteur::rappelerPresetInterne (int banque, int preset)
         depart[i] = actuel[i];
         cible[i] = (float) p.valeurs[i];
     }
+
+    oscillateurs = p.oscillateurs;
 
     const double t = tempo.load();
     fonduDuree = p.fonduEnTemps ? p.fondu * 60.0 / juce::jmax (1.0, t) : p.fondu;
@@ -138,6 +171,7 @@ void Moteur::capturerDans (int banque, int preset)
 
     for (size_t i = 0; i < 512; ++i)
         b.presets[(size_t) preset].valeurs[i] = (uint8_t) juce::roundToInt (actuel[i]);
+    b.presets[(size_t) preset].oscillateurs = oscillateurs;
 }
 
 int Moteur::ajouterPresetCapture (int banque, const juce::String& nom)
@@ -150,6 +184,7 @@ int Moteur::ajouterPresetCapture (int banque, const juce::String& nom)
     p.nom = nom;
     for (size_t i = 0; i < 512; ++i)
         p.valeurs[i] = (uint8_t) juce::roundToInt (actuel[i]);
+    p.oscillateurs = oscillateurs;
 
     auto& b = show.banques[(size_t) banque];
     b.presets.push_back (p);
@@ -161,6 +196,26 @@ int Moteur::ajouterPresetCapture (int banque, const juce::String& nom)
 void Moteur::hiResTimerCallback()
 {
     std::array<uint8_t, 512> trame {};
+
+    // Horloge musicale
+    {
+        const double maintenant = juce::Time::getMillisecondCounterHiRes() / 1000.0;
+        const double bpm = juce::jmax (1.0, tempo.load());
+        double t = tempsMusical.load();
+
+        if (lectureHote.load())
+            t = ppqHote.load() + (maintenant - instantHote.load()) * bpm / 60.0;
+        else if (dernierTick > 0.0)
+            t += (maintenant - dernierTick) * bpm / 60.0;
+
+        // Hôte silencieux depuis plus d'une seconde (version autonome, transport coupé) : horloge interne
+        if (lectureHote.load() && maintenant - instantHote.load() > 1.0)
+            lectureHote = false;
+
+        tempsMusical = t;
+        dernierTick = maintenant;
+    }
+    const double temps = tempsMusical.load();
 
     {
         const juce::ScopedLock l (verrou);
@@ -197,6 +252,10 @@ void Moteur::hiResTimerCallback()
         for (size_t i = 0; i < 512; ++i)
         {
             float v = actuel[i];
+
+            const auto& osc = oscillateurs[i];
+            if (osc.actif)
+                v += osc.amount / 100.0f * 255.0f * osc.onde (temps, (int) i);
 
             if (show.cadenas[i] >= 0)
                 v = (float) show.cadenas[i];

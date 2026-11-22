@@ -1,4 +1,6 @@
 #include "OngletFaders.h"
+#include <iterator>
+#include <cmath>
 
 using namespace ui;
 
@@ -33,7 +35,9 @@ BandeFader::BandeFader (Moteur& m, int c, const CanalProfil& cp)
 {
     const auto& n = cp.nom;
 
-    type.setText (typologie::abrege (cp.type), juce::dontSendNotification);
+    abregeType = typologie::abrege (cp.type);
+    type.setText (abregeType, juce::dontSendNotification);
+    type.setInterceptsMouseClicks (false, false);
     type.setJustificationType (juce::Justification::centred);
     type.setFont (police (8.0f));
     type.setColour (juce::Label::textColourId, texteDoux);
@@ -47,7 +51,8 @@ BandeFader::BandeFader (Moteur& m, int c, const CanalProfil& cp)
     nom.setColour (juce::Label::textColourId, texteClair);
     nom.setMinimumHorizontalScale (0.75f);
     nom.setBorderSize (juce::BorderSize<int> (0));
-    nom.setTooltip (n + " (canal " + juce::String (canal) + ")");
+    nom.setTooltip (n + " (canal " + juce::String (canal) + fr (") : cliquer pour régler son oscillateur"));
+    nom.setInterceptsMouseClicks (false, false);
     addAndMakeVisible (nom);
 
     fader.setSliderStyle (juce::Slider::LinearBarVertical);
@@ -103,10 +108,28 @@ void BandeFader::paint (juce::Graphics& g)
 {
     g.setColour (panneau.withAlpha (0.5f));
     g.fillRoundedRectangle (getLocalBounds().toFloat().reduced (0.5f), 3.0f);
+    if (selectionne)
+    {
+        g.setColour (accent);
+        g.drawRoundedRectangle (getLocalBounds().toFloat().reduced (0.5f), 3.0f, 1.5f);
+    }
 }
 
-void BandeFader::mettreAJour (int v, int cad, const juce::String& lib)
+void BandeFader::mouseDown (const juce::MouseEvent&)
 {
+    if (onClic)
+        onClic (canal);
+}
+
+void BandeFader::mettreAJour (int v, int cad, const juce::String& lib, bool osc)
+{
+    const auto texteType = osc ? (abregeType.isEmpty() ? juce::String ("~") : abregeType + " ~") : abregeType;
+    if (type.getText() != texteType)
+    {
+        type.setText (texteType, juce::dontSendNotification);
+        type.setColour (juce::Label::textColourId, osc ? accent : texteDoux);
+    }
+
     if (! fader.isMouseButtonDown())
     {
         miseAJourEnCours = true;
@@ -153,12 +176,25 @@ void ContenuFaders::reconstruire()
     }
 
     for (auto& b : bandes)
+    {
+        b->onClic = [this] (int c) { selectionner (c); };
+        b->setSelectionne (b->canal == canalSelectionne);
         addAndMakeVisible (*b);
+    }
 
     setSize (largeurIdeale(), juce::jmax (getHeight(), 300));
     resized();
     mettreAJourValeurs();
     repaint();
+}
+
+void ContenuFaders::selectionner (int canal)
+{
+    canalSelectionne = canal;
+    for (auto& b : bandes)
+        b->setSelectionne (b->canal == canal);
+    if (onSelection)
+        onSelection (canal);
 }
 
 int ContenuFaders::largeurIdeale() const
@@ -226,15 +262,163 @@ void ContenuFaders::mettreAJourValeurs()
         const int cad = moteur.show.cadenas[(size_t) i];
         const int v = cad >= 0 ? cad : (int) valeurs[(size_t) i];
         const auto* cp = moteur.show.canalProfil (b->canal);
-        b->mettreAJour (v, cad, cp != nullptr ? cp->libellePour (v) : juce::String());
+        b->mettreAJour (v, cad, cp != nullptr ? cp->libellePour (v) : juce::String(),
+                        moteur.oscillateurs[(size_t) i].actif);
     }
 }
 
-// ---------------------------------------------------------------- Onglet
-OngletFaders::OngletFaders (Moteur& m) : moteur (m), contenu (m)
+// ---------------------------------------------------------------- Oscillateur
+namespace
 {
+    struct ChoixVitesse { const char* nom; double temps; };
+    const ChoixVitesse vitesses[] = {
+        { "1/4 temps", 0.25 }, { "1/2 temps", 0.5 }, { "1 temps", 1.0 }, { "2 temps", 2.0 },
+        { "1 mesure", 4.0 }, { "2 mesures", 8.0 }, { "4 mesures", 16.0 }, { "8 mesures", 32.0 },
+    };
+}
+
+PanneauOscillateur::PanneauOscillateur (Moteur& m) : moteur (m)
+{
+    titre.setFont (police (13.0f, juce::Font::bold));
+    titre.setColour (juce::Label::textColourId, accent);
+    addAndMakeVisible (titre);
+
+    actif.setButtonText ("Actif");
+    actif.setColour (juce::ToggleButton::textColourId, texteClair);
+    actif.onClick = [this] { appliquer(); };
+    addAndMakeVisible (actif);
+
+    forme.addItem ("Sinus", 1);
+    forme.addItem ("Triangle", 2);
+    forme.addItem ("Scie montante", 3);
+    forme.addItem ("Scie descendante", 4);
+    forme.addItem (fr ("Carré"), 5);
+    forme.addItem (fr ("Aléatoire"), 6);
+    forme.onChange = [this] { appliquer(); };
+    addAndMakeVisible (forme);
+
+    for (int i = 0; i < (int) std::size (vitesses); ++i)
+        vitesse.addItem (vitesses[i].nom, i + 1);
+    vitesse.onChange = [this] { appliquer(); };
+    addAndMakeVisible (vitesse);
+
+    auto prepare = [this] (juce::Slider& sl, double mini, double maxi, double pas, const juce::String& suffixe)
+    {
+        sl.setSliderStyle (juce::Slider::LinearHorizontal);
+        sl.setRange (mini, maxi, pas);
+        sl.setTextBoxStyle (juce::Slider::TextBoxRight, false, 52, 20);
+        sl.setTextValueSuffix (suffixe);
+        sl.onValueChange = [this] { appliquer(); };
+        addAndMakeVisible (sl);
+    };
+    prepare (amount, 0.0, 100.0, 1.0, " %");
+    prepare (offset, 0.0, 1.0, 0.01, {});
+    prepare (shape, 0.0, 1.0, 0.01, {});
+
+    const std::pair<juce::Label*, const char*> libelles[] = {
+        { &lForme, "Forme" }, { &lVitesse, "Vitesse" }, { &lAmount, "Amount" }, { &lOffset, "Offset" }, { &lShape, "Shape" }
+    };
+    for (const auto& l : libelles)
+    {
+        l.first->setText (fr (l.second), juce::dontSendNotification);
+        l.first->setColour (juce::Label::textColourId, texteDoux);
+        l.first->setJustificationType (juce::Justification::centredRight);
+        addAndMakeVisible (*l.first);
+    }
+
+    afficher (-1);
+}
+
+void PanneauOscillateur::paint (juce::Graphics& g)
+{
+    g.setColour (panneau);
+    g.fillRoundedRectangle (getLocalBounds().toFloat(), 6.0f);
+}
+
+void PanneauOscillateur::resized()
+{
+    auto r = getLocalBounds().reduced (8, 4);
+    auto haut = r.removeFromTop (24);
+    titre.setBounds (haut.removeFromLeft (haut.getWidth() - 80));
+    actif.setBounds (haut);
+
+    auto bas = r.withTrimmedTop (4);
+    const int w = bas.getWidth() / 5;
+    auto place = [&bas, w] (juce::Label& l, juce::Component& c)
+    {
+        auto zone = bas.removeFromLeft (w).reduced (2, 0);
+        l.setBounds (zone.removeFromLeft (62));
+        c.setBounds (zone.withSizeKeepingCentre (zone.getWidth(), 24));
+    };
+    place (lForme, forme);
+    place (lVitesse, vitesse);
+    place (lAmount, amount);
+    place (lOffset, offset);
+    place (lShape, shape);
+}
+
+void PanneauOscillateur::afficher (int c)
+{
+    canal = c;
+    const bool ok = canal >= 1 && canal <= 512;
+
+    juce::String nomCanal;
+    Oscillateur o;
+    if (ok)
+    {
+        o = moteur.getOscillateur (canal);
+        const juce::ScopedLock l (moteur.verrou);
+        const int p = moteur.show.proprietaire (canal);
+        const auto* cp = moteur.show.canalProfil (canal);
+        if (p >= 0 && cp != nullptr)
+            nomCanal = moteur.show.projecteurs[(size_t) p].nom + fr (" · ") + cp->nom;
+    }
+
+    titre.setText (ok ? fr ("Oscillateur : ") + nomCanal + " (canal " + juce::String (canal) + ")"
+                      : fr ("Oscillateur : cliquez sur le nom d'un fader pour le régler"),
+                   juce::dontSendNotification);
+
+    majEnCours = true;
+    actif.setToggleState (o.actif, juce::dontSendNotification);
+    forme.setSelectedId (o.forme + 1, juce::dontSendNotification);
+    int idVitesse = 5;
+    for (int i = 0; i < (int) std::size (vitesses); ++i)
+        if (std::abs (vitesses[i].temps - o.vitesse) < 1.0e-6)
+            idVitesse = i + 1;
+    vitesse.setSelectedId (idVitesse, juce::dontSendNotification);
+    amount.setValue (o.amount, juce::dontSendNotification);
+    offset.setValue (o.offset, juce::dontSendNotification);
+    shape.setValue (o.shape, juce::dontSendNotification);
+    majEnCours = false;
+
+    for (auto* comp : std::initializer_list<juce::Component*> { &actif, &forme, &vitesse, &amount, &offset, &shape })
+        comp->setEnabled (ok);
+}
+
+void PanneauOscillateur::appliquer()
+{
+    if (majEnCours || canal < 1)
+        return;
+
+    Oscillateur o;
+    o.actif = actif.getToggleState();
+    o.forme = juce::jmax (0, forme.getSelectedId() - 1);
+    const int iv = juce::jlimit (0, (int) std::size (vitesses) - 1, vitesse.getSelectedId() - 1);
+    o.vitesse = vitesses[iv].temps;
+    o.amount = (float) amount.getValue();
+    o.offset = (float) offset.getValue();
+    o.shape = (float) shape.getValue();
+    moteur.setOscillateur (canal, o);
+}
+
+// ---------------------------------------------------------------- Onglet
+OngletFaders::OngletFaders (Moteur& m) : moteur (m), contenu (m), oscillateur (m)
+{
+    addAndMakeVisible (oscillateur);
+    contenu.onSelection = [this] (int c) { oscillateur.afficher (c); };
+
     aide.setText (fr ("Réglez les faders, puis enregistrez la scène dans l'onglet Presets. "
-                      "Le cadenas fige un canal (ex. FUNC des PAR à 0). Survolez un fader pour voir sa plage."),
+                      "Cadenas = canal figé. Survol = plage. Clic sur le nom d'un fader = réglage de son oscillateur."),
                   juce::dontSendNotification);
     aide.setColour (juce::Label::textColourId, texteDoux);
     addAndMakeVisible (aide);
@@ -255,6 +439,8 @@ void OngletFaders::resized()
 {
     auto zone = getLocalBounds().reduced (8);
     aide.setBounds (zone.removeFromTop (24));
+    oscillateur.setBounds (zone.removeFromBottom (68));
+    zone.removeFromBottom (6);
     vue.setBounds (zone);
     contenu.setSize (juce::jmax (contenu.largeurIdeale(), vue.getWidth()),
                      vue.getHeight() - vue.getScrollBarThickness());
@@ -266,6 +452,12 @@ void OngletFaders::rafraichir (bool topologieModifiee)
     {
         contenu.reconstruire();
         resized();
+    }
+    if (moteurVersionSelection != moteur.versionSelection.load())
+    {
+        // Un preset a été rappelé : ses oscillateurs remplacent ceux affichés
+        moteurVersionSelection = moteur.versionSelection.load();
+        oscillateur.afficher (contenu.canalSelectionne);
     }
     contenu.mettreAJourValeurs();
 }

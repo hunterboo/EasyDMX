@@ -78,9 +78,41 @@ void OngletPresets::ModelePresets::paintListBoxItem (int row, juce::Graphics& g,
     g.setFont (police (12.0f));
     g.drawText (fr ("note ") + juce::String (row) + "  " + nomNote (row), 12, 0, 110, h, juce::Justification::centredLeft);
 
+    // Prévisualisation : une jauge par projecteur (valeurs du preset, verrous compris)
+    std::array<uint8_t, 512> valeurs = p.valeurs;
+    for (size_t i = 0; i < 512; ++i)
+        if (m.show.cadenas[i] >= 0)
+            valeurs[i] = (uint8_t) m.show.cadenas[i];
+
+    const int nbProj = (int) m.show.projecteurs.size();
+    const int largeurJauge = 9, ecart = 4;
+    const int largeurJauges = nbProj * (largeurJauge + ecart);
+    int x = w - 115 - largeurJauges - 8;
+
+    for (const auto& proj : m.show.projecteurs)
+    {
+        const auto a = Apercu::calculer (proj, valeurs.data());
+        auto zone = juce::Rectangle<float> ((float) x, 5.0f, (float) largeurJauge, (float) h - 10.0f);
+        dessinerJauge (g, zone, a);
+
+        // Contour orange : ce projecteur a un oscillateur dans ce preset
+        bool oscille = false;
+        for (int i = 0; i < proj.profil.nbCanaux() && ! oscille; ++i)
+        {
+            const int c = proj.adresse + i;
+            oscille = c >= 1 && c <= 512 && p.oscillateurs[(size_t) (c - 1)].actif;
+        }
+        if (oscille)
+        {
+            g.setColour (accent);
+            g.drawRoundedRectangle (zone.expanded (1.5f), 2.5f, 1.4f);
+        }
+        x += largeurJauge + ecart;
+    }
+
     g.setColour (texteClair);
     g.setFont (police (14.0f, row == m.presetActif ? juce::Font::bold : juce::Font::plain));
-    g.drawText (p.nom, 125, 0, w - 240, h, juce::Justification::centredLeft, true);
+    g.drawText (p.nom, 125, 0, w - 125 - 115 - largeurJauges - 16, h, juce::Justification::centredLeft, true);
 
     g.setColour (texteDoux);
     g.setFont (police (12.0f));
@@ -112,7 +144,7 @@ OngletPresets::OngletPresets (Moteur& m) : moteur (m)
     titrePresets.setText (fr ("Presets de la banque active : un clic rappelle la scène"), juce::dontSendNotification);
     labelFondu.setText (fr ("Fondu du preset :"), juce::dontSendNotification);
     aide.setText (fr ("\"Nouveau\" et \"Enregistrer\" capturent l'état actuel des faders. "
-                      "Note MIDI N = preset N de la banque active."),
+                      "Note MIDI N = preset N de la banque active. Jauges : aperçu par projecteur (contour orange = oscillateur)."),
                   juce::dontSendNotification);
     for (auto* lbl : { &titreBanques, &titrePresets, &labelFondu, &aide })
     {
@@ -124,7 +156,7 @@ OngletPresets::OngletPresets (Moteur& m) : moteur (m)
     listePresets.setModel (&modelePresets);
     for (auto* lb : { &listeBanques, &listePresets })
     {
-        lb->setRowHeight (30);
+        lb->setRowHeight (34);
         lb->setColour (juce::ListBox::backgroundColourId, panneau);
         addAndMakeVisible (*lb);
     }

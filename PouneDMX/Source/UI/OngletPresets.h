@@ -2,6 +2,7 @@
 
 #include "Commun.h"
 #include "../Moteur.h"
+#include "Jauge.h"
 
 class OngletPresets : public juce::Component
 {

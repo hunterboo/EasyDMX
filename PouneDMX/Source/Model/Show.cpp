@@ -1,4 +1,5 @@
 #include "Show.h"
+#include <cmath>
 
 namespace
 {
@@ -30,6 +31,33 @@ namespace
         if (auto* a = v.getArray())
             for (int i = 0; i < juce::jmin (512, a->size()); ++i)
                 t[(size_t) i] = (uint8_t) juce::jlimit (0, 255, (int) a->getReference (i));
+    }
+}
+
+float Oscillateur::onde (double temps, int graine) const
+{
+    const double cycles = temps / juce::jmax (0.0625, vitesse) + (double) offset;
+    const double index = std::floor (cycles);
+    double p = cycles - index;   // phase 0..1
+
+    // Shape : déformation de la phase (rapport cyclique)
+    const double sh = juce::jlimit (0.02, 0.98, (double) shape);
+    p = p < sh ? 0.5 * p / sh : 0.5 + 0.5 * (p - sh) / (1.0 - sh);
+
+    switch (forme)
+    {
+        case Triangle:        return (float) (p < 0.5 ? 4.0 * p - 1.0 : 3.0 - 4.0 * p);
+        case ScieMontante:    return (float) (2.0 * p - 1.0);
+        case ScieDescendante: return (float) (1.0 - 2.0 * p);
+        case Carre:           return p < 0.5 ? 1.0f : -1.0f;
+        case Aleatoire:
+        {
+            // Une valeur tirée au hasard par cycle (toujours la même pour un cycle donné)
+            juce::Random r ((juce::int64) index * 7919 + graine * 104729 + 17);
+            return r.nextFloat() * 2.0f - 1.0f;
+        }
+        case Sinus:
+        default:              return (float) std::sin (p * juce::MathConstants<double>::twoPi);
     }
 }
 
@@ -172,6 +200,23 @@ juce::var Show::versVar() const
             opr->setProperty ("fondu", pr.fondu);
             opr->setProperty ("fonduEnTemps", pr.fonduEnTemps);
             opr->setProperty ("valeurs", tableauVersVar (pr.valeurs));
+
+            juce::Array<juce::var> listeOsc;
+            for (int c = 0; c < 512; ++c)
+            {
+                const auto& o = pr.oscillateurs[(size_t) c];
+                if (! o.actif)
+                    continue;
+                auto* oo = new juce::DynamicObject();
+                oo->setProperty ("canal", c + 1);
+                oo->setProperty ("forme", o.forme);
+                oo->setProperty ("amount", o.amount);
+                oo->setProperty ("offset", o.offset);
+                oo->setProperty ("vitesse", o.vitesse);
+                oo->setProperty ("shape", o.shape);
+                listeOsc.add (juce::var (oo));
+            }
+            opr->setProperty ("oscillateurs", listeOsc);
             listePresets.add (juce::var (opr));
         }
         ob->setProperty ("presets", listePresets);
@@ -230,6 +275,23 @@ void Show::depuisVar (const juce::var& v)
                     pr.fondu = (double) vpr.getProperty ("fondu", 0.0);
                     pr.fonduEnTemps = (bool) vpr.getProperty ("fonduEnTemps", false);
                     varVersTableau (vpr.getProperty ("valeurs", {}), pr.valeurs);
+
+                    if (auto* ao = vpr.getProperty ("oscillateurs", {}).getArray())
+                    {
+                        for (const auto& vo : *ao)
+                        {
+                            const int c = (int) vo.getProperty ("canal", 0);
+                            if (c < 1 || c > 512)
+                                continue;
+                            auto& o = pr.oscillateurs[(size_t) (c - 1)];
+                            o.actif = true;
+                            o.forme = juce::jlimit (0, 5, (int) vo.getProperty ("forme", 0));
+                            o.amount = (float) (double) vo.getProperty ("amount", 50.0);
+                            o.offset = (float) (double) vo.getProperty ("offset", 0.0);
+                            o.vitesse = (double) vo.getProperty ("vitesse", 4.0);
+                            o.shape = (float) (double) vo.getProperty ("shape", 0.5);
+                        }
+                    }
                     b.presets.push_back (pr);
                 }
             }

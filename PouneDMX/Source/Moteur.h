@@ -30,6 +30,15 @@ public:
     std::array<uint8_t, 512> getValeurs() const;
     std::array<uint8_t, 512> getSortie() const;
 
+    // Oscillateurs en direct (ceux du preset rappelé, modifiables dans l'onglet Faders)
+    void setOscillateur (int canal, const Oscillateur& o);
+    Oscillateur getOscillateur (int canal) const;
+    bool aUnOscillateur (int canal) const;
+
+    // Horloge musicale : position de l'hôte (en temps), écrite par le thread audio
+    void majPositionHote (double ppq, bool lecture) noexcept;
+    double getTempsMusical() const noexcept { return tempsMusical.load(); }
+
     // Presets
     void rappelerPreset (int banque, int preset);        // depuis l'interface
     void capturerDans (int banque, int preset);           // valeurs courantes -> preset existant
@@ -66,6 +75,15 @@ private:
     bool fonduEnCours = false;
     double fonduDuree = 0.0;
     double fonduDebut = 0.0;
+
+    std::array<Oscillateur, 512> oscillateurs {};   // protégé par verrou
+
+    // Horloge : en lecture, on suit la position d'Ableton ; à l'arrêt, on continue au dernier tempo
+    std::atomic<double> ppqHote { 0.0 };
+    std::atomic<double> instantHote { 0.0 };    // secondes (horloge haute résolution)
+    std::atomic<bool> lectureHote { false };
+    std::atomic<double> tempsMusical { 0.0 };
+    double dernierTick = 0.0;
 
     std::atomic<int> presetDemande { -1 };
     std::atomic<int> banqueDemandee { -1 };

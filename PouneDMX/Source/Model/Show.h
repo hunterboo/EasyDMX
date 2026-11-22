@@ -15,10 +15,27 @@ struct Projecteur
     int dernierCanal() const { return adresse + profil.nbCanaux() - 1; }
 };
 
+// Oscillateur d'un canal : la valeur du fader varie autour de sa position, calé sur le tempo
+struct Oscillateur
+{
+    enum Forme { Sinus = 0, Triangle, ScieMontante, ScieDescendante, Carre, Aleatoire };
+
+    bool actif = false;
+    int forme = Sinus;
+    float amount = 50.0f;      // amplitude en % de 255, autour de la valeur du fader
+    float offset = 0.0f;       // décalage dans le cycle (0 à 1) : effet de vague entre projecteurs
+    double vitesse = 4.0;      // durée d'un cycle en temps (4 = 1 mesure en 4/4)
+    float shape = 0.5f;        // forme (rapport cyclique, 0.5 = symétrique)
+
+    // Valeur de l'onde entre -1 et 1 pour une position musicale (en temps)
+    float onde (double temps, int graine) const;
+};
+
 struct Preset
 {
     juce::String nom;
     std::array<uint8_t, 512> valeurs {};
+    std::array<Oscillateur, 512> oscillateurs {};
     double fondu = 0.0;           // 0 = coupe franche
     bool fonduEnTemps = false;    // false = secondes, true = temps musicaux
 };

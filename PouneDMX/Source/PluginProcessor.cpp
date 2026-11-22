@@ -33,6 +33,8 @@ void PouneDmxProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mi
             if (auto bpm = pos->getBpm())
                 moteur.tempo = *bpm;
             enLecture = pos->getIsPlaying();
+            if (auto ppq = pos->getPpqPosition())
+                moteur.majPositionHote (*ppq, pos->getIsPlaying());
         }
     }
 

@@ -21,9 +21,12 @@ public:
 
     void resized() override;
     void paint (juce::Graphics&) override;
-    void mettreAJour (int valeur, int cadenas, const juce::String& libelle);
+    void mettreAJour (int valeur, int cadenas, const juce::String& libelle, bool oscillateur);
+    void mouseDown (const juce::MouseEvent&) override;
+    void setSelectionne (bool s) { if (s != selectionne) { selectionne = s; repaint(); } }
 
     const int canal;
+    std::function<void (int)> onClic;
 
 private:
     Moteur& moteur;
@@ -33,6 +36,8 @@ private:
     juce::Slider fader;
     BoutonVerrou cadenas;
     bool miseAJourEnCours = false;
+    bool selectionne = false;
+    juce::String abregeType;
 };
 
 class ContenuFaders : public juce::Component
@@ -45,6 +50,10 @@ public:
     void paint (juce::Graphics&) override;
     void resized() override;
     int largeurIdeale() const;
+    void selectionner (int canal);
+
+    int canalSelectionne = -1;
+    std::function<void (int)> onSelection;
 
 private:
     struct Groupe
@@ -65,6 +74,27 @@ private:
     static constexpr int hauteurEntete = 30;
 };
 
+// Réglage de l'oscillateur du canal sélectionné
+class PanneauOscillateur : public juce::Component
+{
+public:
+    explicit PanneauOscillateur (Moteur& m);
+    void resized() override;
+    void paint (juce::Graphics&) override;
+    void afficher (int canal);   // -1 = aucun canal
+
+private:
+    void appliquer();
+    Moteur& moteur;
+    int canal = -1;
+    bool majEnCours = false;
+    juce::Label titre;
+    juce::ToggleButton actif;
+    juce::ComboBox forme, vitesse;
+    juce::Slider amount, offset, shape;
+    juce::Label lForme, lVitesse, lAmount, lOffset, lShape;
+};
+
 class OngletFaders : public juce::Component
 {
 public:
@@ -79,4 +109,6 @@ private:
     juce::Label aide;
     juce::Viewport vue;
     ContenuFaders contenu;
+    PanneauOscillateur oscillateur;
+    int moteurVersionSelection = -1;
 };
