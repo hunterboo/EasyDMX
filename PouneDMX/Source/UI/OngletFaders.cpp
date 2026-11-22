@@ -330,6 +330,7 @@ PanneauOscillateur::PanneauOscillateur (Moteur& m) : moteur (m)
         sl.setTextBoxStyle (juce::Slider::TextBoxRight, false, 52, 20);
         sl.setTextValueSuffix (suffixe);
         sl.onValueChange = [this] { appliquer(); };
+        styleCurseur (sl);
         addAndMakeVisible (sl);
     };
     prepare (amount, 0.0, 100.0, 1.0, " %");

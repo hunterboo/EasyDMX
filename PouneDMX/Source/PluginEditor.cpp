@@ -38,6 +38,7 @@ PouneDmxEditor::PouneDmxEditor (PouneDmxProcessor& p)
     master.setTextBoxStyle (juce::Slider::TextBoxRight, false, 56, 22);
     master.setValue (p.getMoteur().master.load() * 100.0, juce::dontSendNotification);
     master.onValueChange = [this] { proc.getMoteur().master = (float) (master.getValue() / 100.0); };
+    styleCurseur (master);
     addAndMakeVisible (master);
 
     boutonNoir.setButtonText ("NOIR");

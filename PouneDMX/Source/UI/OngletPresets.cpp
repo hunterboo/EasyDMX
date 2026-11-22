@@ -193,6 +193,7 @@ OngletPresets::OngletPresets (Moteur& m) : moteur (m)
     fondu.setRange (0.0, 16.0, 0.1);
     fondu.setTextBoxStyle (juce::Slider::TextBoxRight, false, 60, 22);
     fondu.onValueChange = [this] { appliquerFondu(); };
+    styleCurseur (fondu);
     addAndMakeVisible (fondu);
 
     uniteFondu.addItem ("secondes", 1);

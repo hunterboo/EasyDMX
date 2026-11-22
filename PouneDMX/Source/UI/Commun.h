@@ -51,6 +51,15 @@ namespace ui
                                       nullptr);
     }
 
+    // Curseur horizontal : rail sombre toujours visible, partie remplie en couleur
+    inline void styleCurseur (juce::Slider& s)
+    {
+        s.setColour (juce::Slider::backgroundColourId, juce::Colour (0xff0b0e14));
+        s.setColour (juce::Slider::trackColourId, juce::Colour (0xff5b8fd6));
+        s.setColour (juce::Slider::thumbColourId, juce::Colour (0xff4aa3e0));
+        s.setColour (juce::Slider::textBoxOutlineColourId, panneau.brighter (0.3f));
+    }
+
     inline void styleBouton (juce::TextButton& b)
     {
         b.setColour (juce::TextButton::buttonColourId, panneau.brighter (0.15f));
