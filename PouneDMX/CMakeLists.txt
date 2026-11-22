@@ -16,11 +16,11 @@ FetchContent_Declare(
 FetchContent_MakeAvailable(JUCE)
 
 juce_add_plugin(PouneDMX
-    COMPANY_NAME                "Poune"
+    COMPANY_NAME                "EasyDMX"
     PLUGIN_MANUFACTURER_CODE    Poun
     PLUGIN_CODE                 Pdmx
     FORMATS                     VST3 Standalone
-    PRODUCT_NAME                "Poune DMX"
+    PRODUCT_NAME                "EasyDMX"
     IS_SYNTH                    TRUE
     NEEDS_MIDI_INPUT            TRUE
     NEEDS_MIDI_OUTPUT           FALSE

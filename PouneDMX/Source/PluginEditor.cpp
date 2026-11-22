@@ -9,7 +9,7 @@ PouneDmxEditor::PouneDmxEditor (PouneDmxProcessor& p)
       ongletPresets (p.getMoteur()),
       ongletReglages (p)
 {
-    titre.setText ("Poune DMX", juce::dontSendNotification);
+    titre.setText ("EasyDMX", juce::dontSendNotification);
     titre.setFont (police (22.0f, juce::Font::bold));
     titre.setColour (juce::Label::textColourId, accent);
     addAndMakeVisible (titre);

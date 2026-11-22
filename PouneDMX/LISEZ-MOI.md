@@ -1,4 +1,4 @@
-# Poune DMX — V1, étape 1
+# EasyDMX (dossier PouneDMX)
 
 Squelette du VST : il compile un **VST3** et une version **autonome (.exe)**, avec :
 
@@ -18,16 +18,16 @@ Squelette du VST : il compile un **VST3** et une version **autonome (.exe)**, av
 
 Résultats (dans `out\build\x64-release\PouneDMX\PouneDMX_artefacts\Release\`) :
 
-- `VST3\Poune DMX.vst3`
-- `Standalone\Poune DMX.exe`
+- `VST3\EasyDMX.vst3`
+- `Standalone\EasyDMX.exe`
 
 Si la compilation échoue, copier le texte de la fenêtre **Sortie** et l'envoyer à Claude.
 
 ## Tester
 
 1. **Fermer Show Buddy** (il bloque l'Enttec).
-2. Lancer `Poune DMX.exe` : le voyant doit passer au **vert**. Cliquer sur « Test : tout en rouge ».
+2. Lancer `EasyDMX.exe` : le voyant doit passer au **vert**. Cliquer sur « Test : tout en rouge ».
 3. Dans Ableton : **Préférences > Plug-ins**, activer le dossier VST3 personnalisé et pointer sur le dossier `VST3`
-   ci-dessus, puis « Rescan ». Charger **Poune DMX** sur une piste MIDI, lancer un clip :
+   ci-dessus, puis « Rescan ». Charger **EasyDMX** sur une piste MIDI, lancer un clip :
    la dernière note et le tempo doivent s'afficher.
 4. Ne pas lancer l'exe et le VST en même temps : le second affichera « Enttec déjà utilisée » (voyant orange).
