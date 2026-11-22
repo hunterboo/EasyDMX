@@ -54,11 +54,11 @@ PouneDmxEditor::PouneDmxEditor (PouneDmxProcessor& p)
         vuSelection = -1;
     };
 
-    onglets.addTab ("Patch",   panneau, &ongletPatch,    false);
     onglets.addTab ("Faders",  panneau, &ongletFaders,   false);
     onglets.addTab ("Presets", panneau, &ongletPresets,  false);
     onglets.addTab (fr ("Réglages"), panneau, &ongletReglages, false);
-    onglets.setCurrentTabIndex (1);
+    onglets.addTab ("Univers DMX", panneau, &ongletPatch, false);
+    onglets.setCurrentTabIndex (0);
     addAndMakeVisible (onglets);
 
     setResizable (true, true);

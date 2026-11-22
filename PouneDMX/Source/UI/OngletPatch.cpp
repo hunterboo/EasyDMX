@@ -43,14 +43,16 @@ void GrilleCanaux::paint (juce::Graphics& g)
         g.setColour (couleurFond);
         g.fillRoundedRectangle (r, 2.0f);
 
+        g.setColour (couleurTexte);
+        g.drawText (juce::String (c), r, juce::Justification::centred, false);
+
+        // Canal verrouillé : contour orange + barre diagonale (canal inutilisable)
         if (show.cadenas[(size_t) (c - 1)] >= 0)
         {
             g.setColour (accent);
             g.drawRoundedRectangle (r, 2.0f, 1.2f);
+            g.drawLine (r.getX() + 2.0f, r.getBottom() - 2.0f, r.getRight() - 2.0f, r.getY() + 2.0f, 1.6f);
         }
-
-        g.setColour (couleurTexte);
-        g.drawText (juce::String (c), r, juce::Justification::centred, false);
     }
 }
 
@@ -121,7 +123,7 @@ void DetailProjecteur::paint (juce::Graphics& g)
 OngletPatch::OngletPatch (Moteur& m) : moteur (m), grille (m), detail (m)
 {
     titreListe.setText ("Projecteurs", juce::dontSendNotification);
-    titreGrille.setText (fr ("Univers 1 : 512 canaux (rouge = chevauchement, contour orange = cadenas)"),
+    titreGrille.setText (fr ("Univers 1 : 512 canaux (rouge = chevauchement, barré orange = canal verrouillé)"),
                          juce::dontSendNotification);
     for (auto* lbl : { &titreListe, &titreGrille, &infoConflits })
     {
