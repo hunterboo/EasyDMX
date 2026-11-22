@@ -52,6 +52,7 @@ private:
     OngletPresets ongletPresets;
     OngletReglages ongletReglages;
     juce::TabbedComponent onglets { juce::TabbedButtonBar::TabsAtTop };
+    juce::TooltipWindow infobulles { this, 500 };
 
     int vuTopologie = -1;
     int vuSelection = -1;

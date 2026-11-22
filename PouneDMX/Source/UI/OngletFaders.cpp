@@ -2,15 +2,40 @@
 
 using namespace ui;
 
+// ---------------------------------------------------------------- Verrou
+void BoutonVerrou::paintButton (juce::Graphics& g, bool survol, bool)
+{
+    auto r = getLocalBounds().toFloat().reduced (1.0f);
+    const bool actif = getToggleState();
+
+    g.setColour (actif ? accent : panneau.brighter (survol ? 0.25f : 0.1f));
+    g.fillRoundedRectangle (r, 3.0f);
+
+    // Cadenas : anse + corps
+    const auto c = r.getCentre();
+    const float w = juce::jmin (r.getWidth(), r.getHeight()) * 0.55f;
+    auto corps = juce::Rectangle<float> (w, w * 0.7f).withCentre ({ c.x, c.y + w * 0.18f });
+    const juce::Colour trait = actif ? juce::Colours::black : texteDoux;
+
+    juce::Path anse;
+    anse.addCentredArc (c.x, corps.getY(), w * 0.3f, w * 0.38f, 0.0f,
+                        -juce::MathConstants<float>::halfPi, juce::MathConstants<float>::halfPi, true);
+    g.setColour (trait);
+    g.strokePath (anse, juce::PathStrokeType (1.4f));
+    g.fillRoundedRectangle (corps, 1.5f);
+}
+
 // ---------------------------------------------------------------- Bande
 BandeFader::BandeFader (Moteur& m, int c, const juce::String& n, juce::Colour col)
-    : canal (c), moteur (m), couleur (col)
+    : canal (c), moteur (m), couleur (col), nomCanal (n)
 {
     nom.setText (n, juce::dontSendNotification);
-    nom.setJustificationType (juce::Justification::centred);
-    nom.setFont (police (12.0f, juce::Font::bold));
+    nom.setJustificationType (juce::Justification::centredBottom);
+    nom.setFont (police (9.0f, juce::Font::bold));
     nom.setColour (juce::Label::textColourId, texteClair);
-    nom.setTooltip ("Canal " + juce::String (canal));
+    nom.setMinimumHorizontalScale (0.75f);
+    nom.setBorderSize (juce::BorderSize<int> (0));
+    nom.setTooltip (n + " (canal " + juce::String (canal) + ")");
     addAndMakeVisible (nom);
 
     fader.setSliderStyle (juce::Slider::LinearBarVertical);
@@ -37,22 +62,11 @@ BandeFader::BandeFader (Moteur& m, int c, const juce::String& n, juce::Colour co
 
     valeur.setJustificationType (juce::Justification::centred);
     valeur.setColour (juce::Label::textColourId, texteClair);
-    valeur.setFont (police (12.0f));
+    valeur.setFont (police (9.0f));
+    valeur.setBorderSize (juce::BorderSize<int> (0));
     addAndMakeVisible (valeur);
 
-    libelle.setJustificationType (juce::Justification::centred);
-    libelle.setColour (juce::Label::textColourId, texteDoux);
-    libelle.setFont (police (10.5f));
-    libelle.setMinimumHorizontalScale (0.6f);
-    addAndMakeVisible (libelle);
-
-    cadenas.setButtonText ("Verrou");
-    cadenas.setClickingTogglesState (true);
     cadenas.setTooltip (fr ("Verrouiller ce canal à sa valeur actuelle (ignoré par les presets et le noir)"));
-    cadenas.setColour (juce::TextButton::buttonColourId, panneau);
-    cadenas.setColour (juce::TextButton::buttonOnColourId, accent);
-    cadenas.setColour (juce::TextButton::textColourOffId, texteDoux);
-    cadenas.setColour (juce::TextButton::textColourOnId, juce::Colours::black);
     cadenas.onClick = [this]
     {
         const juce::ScopedLock l (moteur.verrou);
@@ -63,19 +77,19 @@ BandeFader::BandeFader (Moteur& m, int c, const juce::String& n, juce::Colour co
 
 void BandeFader::resized()
 {
-    auto r = getLocalBounds().reduced (3, 0);
-    nom.setBounds (r.removeFromTop (20));
-    cadenas.setBounds (r.removeFromBottom (24));
+    auto r = getLocalBounds().reduced (1, 0);
+    nom.setBounds (r.removeFromTop (24));
+    r.removeFromTop (2);
+    cadenas.setBounds (r.removeFromBottom (18).reduced (2, 0));
     r.removeFromBottom (2);
-    libelle.setBounds (r.removeFromBottom (16));
-    valeur.setBounds (r.removeFromBottom (18));
-    fader.setBounds (r.reduced (8, 2));
+    valeur.setBounds (r.removeFromBottom (14));
+    fader.setBounds (r.reduced (5, 1));
 }
 
 void BandeFader::paint (juce::Graphics& g)
 {
     g.setColour (panneau.withAlpha (0.5f));
-    g.fillRoundedRectangle (getLocalBounds().toFloat().reduced (1.0f), 4.0f);
+    g.fillRoundedRectangle (getLocalBounds().toFloat().reduced (0.5f), 3.0f);
 }
 
 void BandeFader::mettreAJour (int v, int cad, const juce::String& lib)
@@ -88,8 +102,12 @@ void BandeFader::mettreAJour (int v, int cad, const juce::String& lib)
     }
 
     valeur.setText (juce::String (v), juce::dontSendNotification);
-    libelle.setText (lib, juce::dontSendNotification);
     cadenas.setToggleState (cad >= 0, juce::dontSendNotification);
+
+    const auto infobulle = nomCanal + " : " + juce::String (v) + (lib.isNotEmpty() ? " (" + lib + ")" : juce::String())
+                         + fr (" · canal ") + juce::String (canal);
+    if (fader.getTooltip() != infobulle)
+        fader.setTooltip (infobulle);
 }
 
 // ---------------------------------------------------------------- Contenu
@@ -191,7 +209,7 @@ void ContenuFaders::mettreAJourValeurs()
 OngletFaders::OngletFaders (Moteur& m) : moteur (m), contenu (m)
 {
     aide.setText (fr ("Réglez les faders, puis enregistrez la scène dans l'onglet Presets. "
-                      "\"Verrou\" fige un canal (ex. FUNC des PAR à 0)."),
+                      "Le cadenas fige un canal (ex. FUNC des PAR à 0). Survolez un fader pour voir sa plage."),
                   juce::dontSendNotification);
     aide.setColour (juce::Label::textColourId, texteDoux);
     addAndMakeVisible (aide);

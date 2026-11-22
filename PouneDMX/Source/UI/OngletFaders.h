@@ -3,7 +3,16 @@
 #include "Commun.h"
 #include "../Moteur.h"
 
-// Un fader pour un canal DMX : nom, fader, valeur, libellé de plage, cadenas
+// Bouton cadenas (dessiné, orange quand le canal est verrouillé)
+class BoutonVerrou : public juce::Button
+{
+public:
+    BoutonVerrou() : juce::Button ("Verrou") { setClickingTogglesState (true); }
+    void paintButton (juce::Graphics&, bool survol, bool enfonce) override;
+};
+
+// Un fader étroit pour un canal DMX : nom (2 lignes), fader, valeur, cadenas.
+// Le libellé de plage s'affiche en info-bulle.
 class BandeFader : public juce::Component
 {
 public:
@@ -18,9 +27,10 @@ public:
 private:
     Moteur& moteur;
     juce::Colour couleur;
-    juce::Label nom, valeur, libelle;
+    juce::String nomCanal;
+    juce::Label nom, valeur;
     juce::Slider fader;
-    juce::TextButton cadenas;
+    BoutonVerrou cadenas;
     bool miseAJourEnCours = false;
 };
 
@@ -47,8 +57,8 @@ private:
     Moteur& moteur;
     std::vector<std::unique_ptr<BandeFader>> bandes;
     std::vector<Groupe> groupes;
-    static constexpr int largeurBande = 60;
-    static constexpr int ecartGroupe = 18;
+    static constexpr int largeurBande = 30;
+    static constexpr int ecartGroupe = 12;
     static constexpr int hauteurEntete = 30;
 };
 
