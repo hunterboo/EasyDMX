@@ -104,7 +104,7 @@ Show Show::parDefaut()
                 s.cadenas[(size_t) (p.adresse + i - 1)] = 0;
 
     Banque b;
-    b.nom = "Poune Scenario 1";
+    b.nom = "Banque 1";
     s.banques.push_back (b);
     return s;
 }
@@ -179,7 +179,7 @@ const CanalProfil* Show::canalProfil (int canal) const
 juce::var Show::versVar() const
 {
     auto* o = new juce::DynamicObject();
-    o->setProperty ("format", "AnimateYourSounds.show");
+    o->setProperty ("format", "EasyDMX.show");
     o->setProperty ("version", 1);
     o->setProperty ("canalPresets", canalPresets);
     o->setProperty ("canalBanques", canalBanques);

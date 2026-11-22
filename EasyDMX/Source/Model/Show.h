@@ -66,7 +66,7 @@ struct Show
 
     Show();
 
-    static Show parDefaut();       // le parc actuel de la session Poune
+    static Show parDefaut();       // parc par défaut (4 projecteurs)
 
     int proprietaire (int canal) const;       // index du projecteur, -1 si aucun
     std::vector<int> indicesParOrdre() const; // index des projecteurs triés par ordre

@@ -1,10 +1,9 @@
-# Animate Your Sounds
+# EasyDMX
 
-Outils de mise en scène lumière et image pilotés depuis Ableton Live.
+Contrôleur lumière DMX et projection d'images / vidéos, piloté depuis Ableton Live.
 
-| Dossier | Contenu |
-| --- | --- |
-| `PouneDMX/` | **EasyDMX** : VST3 + application autonome de contrôle DMX (Enttec Open DMX), synchronisée au tempo d'Ableton. Voir `PouneDMX/LISEZ-MOI.md`. |
-| `LecteurMidi/` | Lecteur d'images plein écran déclenché par notes MIDI (canal 14). Voir `LecteurMidi/Lecteur MIDI - LISEZ-MOI.txt`. |
+- **EasyDMX** : VST3 + application autonome. Sortie Enttec Open DMX, presets et banques avec fondus,
+  déclenchement par notes MIDI, oscillateurs synchronisés au tempo, aperçu des projecteurs.
+- **EasyDMX Projection** : application compagnon qui affiche en plein écran l'image ou la vidéo associée à chaque preset.
 
-Cahier des charges : document « EasyDMX — Cahier des charges du VST ».
+Compilation et premiers pas : voir [`EasyDMX/LISEZ-MOI.md`](EasyDMX/LISEZ-MOI.md).

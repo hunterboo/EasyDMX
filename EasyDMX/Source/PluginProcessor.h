@@ -5,11 +5,11 @@
 #include "Moteur.h"
 #include "ClientProjection.h"
 
-class PouneDmxProcessor : public juce::AudioProcessor
+class EasyDmxProcessor : public juce::AudioProcessor
 {
 public:
-    PouneDmxProcessor();
-    ~PouneDmxProcessor() override;
+    EasyDmxProcessor();
+    ~EasyDmxProcessor() override;
 
     void prepareToPlay (double sampleRate, int samplesPerBlock) override;
     void releaseResources() override;
@@ -59,5 +59,5 @@ private:
     Moteur moteur { sortie };
     ClientProjection projection;
 
-    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (PouneDmxProcessor)
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (EasyDmxProcessor)
 };

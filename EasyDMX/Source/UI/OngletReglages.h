@@ -3,12 +3,12 @@
 #include "Commun.h"
 #include <juce_data_structures/juce_data_structures.h>
 
-class PouneDmxProcessor;
+class EasyDmxProcessor;
 
 class OngletReglages : public juce::Component
 {
 public:
-    explicit OngletReglages (PouneDmxProcessor& p);
+    explicit OngletReglages (EasyDmxProcessor& p);
 
     void resized() override;
     void paint (juce::Graphics&) override;
@@ -23,10 +23,11 @@ private:
     void enregistrerSous();
     void appliquerCanaux();
     void choisirExeProjection();
+    juce::File exeProjection();
     void lancerProjection();
     juce::PropertiesFile& preferences();
 
-    PouneDmxProcessor& proc;
+    EasyDmxProcessor& proc;
     juce::Label titreFichier, cheminFichier, titreMidi, labelPresets, labelBanques, aideMidi;
     juce::TextButton bNouveau, bOuvrir, bEnregistrer, bEnregistrerSous;
     juce::ComboBox canalPresets, canalBanques;

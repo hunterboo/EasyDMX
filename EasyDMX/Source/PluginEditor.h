@@ -24,11 +24,11 @@ private:
     juce::Colour couleur { juce::Colours::grey };
 };
 
-class PouneDmxEditor : public juce::AudioProcessorEditor, private juce::Timer
+class EasyDmxEditor : public juce::AudioProcessorEditor, private juce::Timer
 {
 public:
-    explicit PouneDmxEditor (PouneDmxProcessor&);
-    ~PouneDmxEditor() override;
+    explicit EasyDmxEditor (EasyDmxProcessor&);
+    ~EasyDmxEditor() override;
 
     void paint (juce::Graphics&) override;
     void resized() override;
@@ -36,7 +36,7 @@ public:
 private:
     void timerCallback() override;
 
-    PouneDmxProcessor& proc;
+    EasyDmxProcessor& proc;
 
     juce::Label titre;
     Voyant voyant;
@@ -57,5 +57,5 @@ private:
     int vuTopologie = -1;
     int vuSelection = -1;
 
-    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (PouneDmxEditor)
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (EasyDmxEditor)
 };

@@ -1,7 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(PouneDMX VERSION 0.1.0)
-
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
@@ -15,7 +13,7 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(JUCE)
 
-juce_add_plugin(PouneDMX
+juce_add_plugin(EasyDMX
     COMPANY_NAME                "EasyDMX"
     PLUGIN_MANUFACTURER_CODE    Poun
     PLUGIN_CODE                 Pdmx
@@ -29,7 +27,7 @@ juce_add_plugin(PouneDMX
     COPY_PLUGIN_AFTER_BUILD     FALSE
     VST3_CATEGORIES             Instrument Tools)
 
-target_sources(PouneDMX PRIVATE
+target_sources(EasyDMX PRIVATE
     Source/PluginProcessor.cpp
     Source/PluginEditor.cpp
     Source/EnttecOpenDmx.cpp
@@ -43,16 +41,16 @@ target_sources(PouneDMX PRIVATE
     Source/UI/FenetreTypologie.cpp
     Source/UI/FenetreMedia.cpp)
 
-target_compile_definitions(PouneDMX PUBLIC
+target_compile_definitions(EasyDMX PUBLIC
     JUCE_WEB_BROWSER=0
     JUCE_USE_CURL=0
     JUCE_VST3_CAN_REPLACE_VST2=0)
 
 if (MSVC)
-    target_compile_options(PouneDMX PRIVATE /utf-8)
+    target_compile_options(EasyDMX PRIVATE /utf-8)
 endif()
 
-target_link_libraries(PouneDMX
+target_link_libraries(EasyDMX
     PRIVATE
         juce::juce_audio_utils
         juce::juce_gui_extra

@@ -13,7 +13,7 @@ namespace
     constexpr int intervalleReessaiMs        = 2000;
 }
 
-EnttecOpenDmx::EnttecOpenDmx() : juce::Thread ("Poune DMX - Enttec")
+EnttecOpenDmx::EnttecOpenDmx() : juce::Thread ("EasyDMX - Enttec")
 {
     univers.fill (0);
 }
@@ -112,7 +112,7 @@ bool EnttecOpenDmx::ouvrir()
 
     // Une seule instance (tous processus confondus) pilote l'interface
     if (verrou == nullptr)
-        verrou = std::make_unique<juce::InterProcessLock> ("PouneDMX-EnttecOpenDmx");
+        verrou = std::make_unique<juce::InterProcessLock> ("EasyDMX-EnttecOpenDmx");
 
     if (! verrouTenu)
         verrouTenu = verrou->enter (0);

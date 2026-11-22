@@ -2,7 +2,7 @@
 
 using namespace ui;
 
-PouneDmxEditor::PouneDmxEditor (PouneDmxProcessor& p)
+EasyDmxEditor::EasyDmxEditor (EasyDmxProcessor& p)
     : AudioProcessorEditor (&p), proc (p),
       ongletPatch (p.getMoteur()),
       ongletFaders (p.getMoteur()),
@@ -83,20 +83,20 @@ PouneDmxEditor::PouneDmxEditor (PouneDmxProcessor& p)
     startTimerHz (15);
 }
 
-PouneDmxEditor::~PouneDmxEditor()
+EasyDmxEditor::~EasyDmxEditor()
 {
     stopTimer();
     onglets.clearTabs();
 }
 
-void PouneDmxEditor::paint (juce::Graphics& g)
+void EasyDmxEditor::paint (juce::Graphics& g)
 {
     g.fillAll (fond);
     g.setColour (panneau);
     g.fillRect (getLocalBounds().removeFromTop (56));
 }
 
-void PouneDmxEditor::resized()
+void EasyDmxEditor::resized()
 {
     auto zone = getLocalBounds();
     auto haut = zone.removeFromTop (56).reduced (12, 8);
@@ -121,7 +121,7 @@ void PouneDmxEditor::resized()
     onglets.setBounds (zone.reduced (8));
 }
 
-void PouneDmxEditor::timerCallback()
+void EasyDmxEditor::timerCallback()
 {
     auto& sortie = proc.getSortie();
     switch (sortie.getEtat())

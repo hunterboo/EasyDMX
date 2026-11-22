@@ -7,11 +7,31 @@ namespace
 {
     juce::File dossierShows()
     {
-        return juce::File::getSpecialLocation (juce::File::userDocumentsDirectory).getChildFile ("AnimateYourSounds");
+        return juce::File::getSpecialLocation (juce::File::userDocumentsDirectory).getChildFile ("EasyDMX");
+    }
+
+    // Cherche "EasyDMX Projection.exe" à côté d'EasyDMX (exe ou VST3), en remontant les dossiers
+    juce::File chercherExeProjection()
+    {
+        const juce::String nom ("EasyDMX Projection.exe");
+        auto dossier = juce::File::getSpecialLocation (juce::File::currentExecutableFile).getParentDirectory();
+        for (int i = 0; i < 8 && dossier.exists(); ++i)
+        {
+            for (auto f : { dossier.getChildFile (nom),
+                            dossier.getChildFile ("EasyDMX Projection").getChildFile (nom),
+                            dossier.getChildFile ("EasyDMXProjection_artefacts").getChildFile ("Release").getChildFile (nom) })
+                if (f.existsAsFile())
+                    return f;
+            const auto parent = dossier.getParentDirectory();
+            if (parent == dossier)
+                break;
+            dossier = parent;
+        }
+        return {};
     }
 }
 
-OngletReglages::OngletReglages (PouneDmxProcessor& p) : proc (p)
+OngletReglages::OngletReglages (EasyDmxProcessor& p) : proc (p)
 {
     titreFichier.setText ("Fichier de show", juce::dontSendNotification);
     titreMidi.setText ("Canaux MIDI", juce::dontSendNotification);
@@ -113,9 +133,17 @@ juce::PropertiesFile& OngletReglages::preferences()
     return *prefs;
 }
 
+juce::File OngletReglages::exeProjection()
+{
+    const juce::File memorise (preferences().getValue ("exeProjection"));
+    if (memorise.existsAsFile())
+        return memorise;
+    return chercherExeProjection();
+}
+
 void OngletReglages::choisirExeProjection()
 {
-    const juce::File actuel (preferences().getValue ("exeProjection"));
+    const auto actuel = exeProjection();
     selecteur = std::make_unique<juce::FileChooser> (fr ("Où se trouve « EasyDMX Projection.exe » ?"),
                                                      actuel.existsAsFile() ? actuel : juce::File(), "*.exe");
     selecteur->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles,
@@ -132,7 +160,7 @@ void OngletReglages::choisirExeProjection()
 
 void OngletReglages::lancerProjection()
 {
-    const juce::File exe (preferences().getValue ("exeProjection"));
+    const auto exe = exeProjection();
     if (! exe.existsAsFile())
     {
         choisirExeProjection();
@@ -186,7 +214,7 @@ void OngletReglages::rafraichir()
                                : proc.fichierShow.getFullPathName(),
                            juce::dontSendNotification);
 
-    const juce::File exe (preferences().getValue ("exeProjection"));
+    const auto exe = exeProjection();
     cheminExe.setText (exe.existsAsFile() ? exe.getFullPathName()
                                           : fr ("Application EasyDMX Projection : emplacement à indiquer"),
                        juce::dontSendNotification);
@@ -274,7 +302,7 @@ void OngletReglages::enregistrerSous()
 {
     dossierShows().createDirectory();
     const auto defaut = proc.fichierShow != juce::File() ? proc.fichierShow
-                                                         : dossierShows().getChildFile ("Poune.show.json");
+                                                         : dossierShows().getChildFile ("Mon show.json");
     selecteur = std::make_unique<juce::FileChooser> ("Enregistrer le show", defaut, "*.json");
     selecteur->launchAsync (juce::FileBrowserComponent::saveMode
                                 | juce::FileBrowserComponent::canSelectFiles

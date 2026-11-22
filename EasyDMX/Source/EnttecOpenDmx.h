@@ -46,19 +46,19 @@ private:
     using FT_STATUS = unsigned long;
 
    #if JUCE_WINDOWS
-    #define POUNE_FTAPI __stdcall
+    #define EASYDMX_FTAPI __stdcall
    #else
-    #define POUNE_FTAPI
+    #define EASYDMX_FTAPI
    #endif
 
-    using PfnCreateDeviceInfoList = FT_STATUS (POUNE_FTAPI*) (unsigned long*);
-    using PfnOpen                 = FT_STATUS (POUNE_FTAPI*) (int, FT_HANDLE*);
-    using PfnHandle               = FT_STATUS (POUNE_FTAPI*) (FT_HANDLE);
-    using PfnSetBaudRate          = FT_STATUS (POUNE_FTAPI*) (FT_HANDLE, unsigned long);
-    using PfnSetDataChars         = FT_STATUS (POUNE_FTAPI*) (FT_HANDLE, unsigned char, unsigned char, unsigned char);
-    using PfnSetFlowControl       = FT_STATUS (POUNE_FTAPI*) (FT_HANDLE, unsigned short, unsigned char, unsigned char);
-    using PfnPurge                = FT_STATUS (POUNE_FTAPI*) (FT_HANDLE, unsigned long);
-    using PfnWrite                = FT_STATUS (POUNE_FTAPI*) (FT_HANDLE, void*, unsigned long, unsigned long*);
+    using PfnCreateDeviceInfoList = FT_STATUS (EASYDMX_FTAPI*) (unsigned long*);
+    using PfnOpen                 = FT_STATUS (EASYDMX_FTAPI*) (int, FT_HANDLE*);
+    using PfnHandle               = FT_STATUS (EASYDMX_FTAPI*) (FT_HANDLE);
+    using PfnSetBaudRate          = FT_STATUS (EASYDMX_FTAPI*) (FT_HANDLE, unsigned long);
+    using PfnSetDataChars         = FT_STATUS (EASYDMX_FTAPI*) (FT_HANDLE, unsigned char, unsigned char, unsigned char);
+    using PfnSetFlowControl       = FT_STATUS (EASYDMX_FTAPI*) (FT_HANDLE, unsigned short, unsigned char, unsigned char);
+    using PfnPurge                = FT_STATUS (EASYDMX_FTAPI*) (FT_HANDLE, unsigned long);
+    using PfnWrite                = FT_STATUS (EASYDMX_FTAPI*) (FT_HANDLE, void*, unsigned long, unsigned long*);
 
     juce::DynamicLibrary dll;
     bool piloteCharge = false;

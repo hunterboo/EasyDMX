@@ -1,7 +1,7 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
 
-PouneDmxProcessor::PouneDmxProcessor()
+EasyDmxProcessor::EasyDmxProcessor()
     : AudioProcessor (BusesProperties().withOutput ("Sortie", juce::AudioChannelSet::stereo(), true))
 {
     sortie.demarrer();
@@ -16,28 +16,28 @@ PouneDmxProcessor::PouneDmxProcessor()
     };
 }
 
-void PouneDmxProcessor::setFichierShow (const juce::File& f)
+void EasyDmxProcessor::setFichierShow (const juce::File& f)
 {
     fichierShow = f;
     const juce::ScopedLock l (moteur.verrou);
     moteur.dossierShow = f == juce::File() ? juce::File() : f.getParentDirectory();
 }
 
-PouneDmxProcessor::~PouneDmxProcessor()
+EasyDmxProcessor::~EasyDmxProcessor()
 {
     sortie.arreter();
 }
 
-void PouneDmxProcessor::prepareToPlay (double, int) {}
-void PouneDmxProcessor::releaseResources() {}
+void EasyDmxProcessor::prepareToPlay (double, int) {}
+void EasyDmxProcessor::releaseResources() {}
 
-bool PouneDmxProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
+bool EasyDmxProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
 {
     const auto out = layouts.getMainOutputChannelSet();
     return out == juce::AudioChannelSet::mono() || out == juce::AudioChannelSet::stereo();
 }
 
-void PouneDmxProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi)
+void EasyDmxProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi)
 {
     juce::ScopedNoDenormals noDenormals;
     buffer.clear(); // le plugin ne produit aucun son
@@ -77,7 +77,7 @@ void PouneDmxProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mi
     }
 }
 
-bool PouneDmxProcessor::enregistrerShow (const juce::File& f)
+bool EasyDmxProcessor::enregistrerShow (const juce::File& f)
 {
     juce::String json;
     {
@@ -93,7 +93,7 @@ bool PouneDmxProcessor::enregistrerShow (const juce::File& f)
     return true;
 }
 
-bool PouneDmxProcessor::ouvrirShow (const juce::File& f, juce::String& erreur)
+bool EasyDmxProcessor::ouvrirShow (const juce::File& f, juce::String& erreur)
 {
     Show s;
     if (! s.depuisJson (f.loadFileAsString()))
@@ -107,12 +107,12 @@ bool PouneDmxProcessor::ouvrirShow (const juce::File& f, juce::String& erreur)
     return true;
 }
 
-juce::AudioProcessorEditor* PouneDmxProcessor::createEditor()
+juce::AudioProcessorEditor* EasyDmxProcessor::createEditor()
 {
-    return new PouneDmxEditor (*this);
+    return new EasyDmxEditor (*this);
 }
 
-void PouneDmxProcessor::getStateInformation (juce::MemoryBlock& destData)
+void EasyDmxProcessor::getStateInformation (juce::MemoryBlock& destData)
 {
     // Le projet Ableton garde une copie complète du show + le chemin du fichier
     auto* o = new juce::DynamicObject();
@@ -129,7 +129,7 @@ void PouneDmxProcessor::getStateInformation (juce::MemoryBlock& destData)
     destData.replaceAll (json.toRawUTF8(), json.getNumBytesAsUTF8());
 }
 
-void PouneDmxProcessor::setStateInformation (const void* data, int sizeInBytes)
+void EasyDmxProcessor::setStateInformation (const void* data, int sizeInBytes)
 {
     const auto json = juce::String::fromUTF8 (static_cast<const char*> (data), sizeInBytes);
     juce::var v;
@@ -153,5 +153,5 @@ void PouneDmxProcessor::setStateInformation (const void* data, int sizeInBytes)
 // Point d'entrée exigé par JUCE
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter()
 {
-    return new PouneDmxProcessor();
+    return new EasyDmxProcessor();
 }
