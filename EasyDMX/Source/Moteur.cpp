@@ -194,6 +194,54 @@ void Moteur::capturerDans (int banque, int preset)
     b.presets[(size_t) preset].oscillateurs = oscillateurs;
 }
 
+namespace
+{
+    bool memeOscillateur (const Oscillateur& a, const Oscillateur& b)
+    {
+        if (a.actif != b.actif)
+            return false;
+        if (! a.actif)
+            return true;
+        return a.forme == b.forme
+            && std::abs (a.amount - b.amount) < 0.01f
+            && std::abs (a.offset - b.offset) < 0.001f
+            && std::abs (a.vitesse - b.vitesse) < 1.0e-6
+            && std::abs (a.shape - b.shape) < 0.001f;
+    }
+}
+
+bool Moteur::presetModifie() const
+{
+    const juce::ScopedLock l (verrou);
+    if (fonduEnCours || banqueActive < 0 || banqueActive >= (int) show.banques.size())
+        return false;
+
+    const auto& b = show.banques[(size_t) banqueActive];
+    if (presetActif < 0 || presetActif >= (int) b.presets.size())
+        return false;
+
+    const auto& pr = b.presets[(size_t) presetActif];
+    for (size_t i = 0; i < 512; ++i)
+    {
+        if ((uint8_t) juce::roundToInt (actuel[i]) != pr.valeurs[i])
+            return true;
+        if (! memeOscillateur (oscillateurs[i], pr.oscillateurs[i]))
+            return true;
+    }
+    return false;
+}
+
+juce::String Moteur::nomPresetActif() const
+{
+    const juce::ScopedLock l (verrou);
+    if (banqueActive < 0 || banqueActive >= (int) show.banques.size())
+        return {};
+    const auto& b = show.banques[(size_t) banqueActive];
+    if (presetActif < 0 || presetActif >= (int) b.presets.size())
+        return {};
+    return b.presets[(size_t) presetActif].nom;
+}
+
 int Moteur::ajouterPresetCapture (int banque, const juce::String& nom)
 {
     const juce::ScopedLock l (verrou);

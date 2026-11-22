@@ -109,8 +109,11 @@ public:
     void rafraichir (bool topologieModifiee);
 
 private:
+    void majPreset();
+
     Moteur& moteur;
-    juce::Label aide;
+    juce::TextButton bModifierPreset { "Modifier le preset" };
+    juce::Label nomPreset;
     juce::Viewport vue;
     ContenuFaders contenu;
     PanneauOscillateur oscillateur;

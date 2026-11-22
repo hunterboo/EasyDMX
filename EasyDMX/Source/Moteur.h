@@ -50,6 +50,8 @@ public:
     // Presets
     void rappelerPreset (int banque, int preset);        // depuis l'interface
     void capturerDans (int banque, int preset);           // valeurs courantes -> preset existant
+    bool presetModifie() const;        // faders ou oscillateurs différents du preset actif
+    juce::String nomPresetActif() const;
     int  ajouterPresetCapture (int banque, const juce::String& nom);
 
     // Depuis le thread audio (sans verrou)

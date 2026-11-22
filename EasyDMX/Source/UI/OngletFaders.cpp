@@ -445,11 +445,29 @@ OngletFaders::OngletFaders (Moteur& m) : moteur (m), contenu (m), oscillateur (m
     addAndMakeVisible (oscillateur);
     contenu.onSelection = [this] (int c) { oscillateur.afficher (c); };
 
-    aide.setText (fr ("Réglez les faders, puis enregistrez la scène dans l'onglet Presets. "
-                      "Cadenas = canal figé. Survol = plage. Clic sur le nom d'un fader = réglage de son oscillateur."),
-                  juce::dontSendNotification);
-    aide.setColour (juce::Label::textColourId, texteDoux);
-    addAndMakeVisible (aide);
+    // Enregistre les faders et oscillateurs courants dans le preset actif, sans changer d'onglet
+    styleBouton (bModifierPreset);
+    bModifierPreset.setTooltip (fr ("Enregistre les valeurs des faders et les oscillateurs dans le preset en cours"));
+    bModifierPreset.setEnabled (false);
+    bModifierPreset.onClick = [this]
+    {
+        int b = 0, p = -1;
+        {
+            const juce::ScopedLock l (moteur.verrou);
+            b = moteur.banqueActive;
+            p = moteur.presetActif;
+        }
+        if (p >= 0)
+            moteur.capturerDans (b, p);
+        majPreset();
+    };
+    addAndMakeVisible (bModifierPreset);
+
+    nomPreset.setFont (police (22.0f, juce::Font::bold));
+    nomPreset.setColour (juce::Label::textColourId, accent);
+    nomPreset.setTooltip (fr ("Preset en cours. Cadenas = canal figé, survol d'un fader = plage, "
+                              "clic sur le nom d'un fader = réglage de son oscillateur."));
+    addAndMakeVisible (nomPreset);
 
     vue.setViewedComponent (&contenu, false);
     vue.setScrollBarsShown (false, true);
@@ -466,7 +484,11 @@ void OngletFaders::paint (juce::Graphics& g)
 void OngletFaders::resized()
 {
     auto zone = getLocalBounds().reduced (8);
-    aide.setBounds (zone.removeFromTop (24));
+    auto haut = zone.removeFromTop (32);
+    bModifierPreset.setBounds (haut.removeFromLeft (170).reduced (0, 2));
+    haut.removeFromLeft (14);
+    nomPreset.setBounds (haut);
+    zone.removeFromTop (4);
     oscillateur.setBounds (zone.removeFromBottom (68));
     zone.removeFromBottom (6);
     vue.setBounds (zone);
@@ -488,4 +510,22 @@ void OngletFaders::rafraichir (bool topologieModifiee)
         oscillateur.afficher (contenu.canalSelectionne);
     }
     contenu.mettreAJourValeurs();
+    majPreset();
+}
+
+void OngletFaders::majPreset()
+{
+    const auto nom = moteur.nomPresetActif();
+    const auto texte = nom.isEmpty() ? fr ("Aucun preset") : nom;
+    if (nomPreset.getText() != texte)
+        nomPreset.setText (texte, juce::dontSendNotification);
+
+    const bool modifie = nom.isNotEmpty() && moteur.presetModifie();
+    if (bModifierPreset.isEnabled() != modifie)
+    {
+        bModifierPreset.setEnabled (modifie);
+        // Actif : bouton orange pour signaler des modifications non enregistrées
+        bModifierPreset.setColour (juce::TextButton::buttonColourId,
+                                   modifie ? accent.darker (0.2f) : panneau.brighter (0.15f));
+    }
 }
