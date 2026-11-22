@@ -5,6 +5,22 @@ PouneDmxProcessor::PouneDmxProcessor()
     : AudioProcessor (BusesProperties().withOutput ("Sortie", juce::AudioChannelSet::stereo(), true))
 {
     sortie.demarrer();
+
+    // Au rappel d'un preset : envoyer son média à EasyDMX Projection
+    moteur.onPresetRappele = [this] (const Preset& p, double fondu)
+    {
+        if (p.media.isNotEmpty())
+            projection.media (moteur.resoudreMedia (p.media), fondu, p.mediaSon, p.mediaFin);
+        else if (p.mediaNoirSiVide)
+            projection.media ({}, fondu, false, 0);
+    };
+}
+
+void PouneDmxProcessor::setFichierShow (const juce::File& f)
+{
+    fichierShow = f;
+    const juce::ScopedLock l (moteur.verrou);
+    moteur.dossierShow = f == juce::File() ? juce::File() : f.getParentDirectory();
 }
 
 PouneDmxProcessor::~PouneDmxProcessor()
@@ -73,7 +89,7 @@ bool PouneDmxProcessor::enregistrerShow (const juce::File& f)
     if (! f.replaceWithText (json, false, false, "\n"))
         return false;
 
-    fichierShow = f;
+    setFichierShow (f);
     return true;
 }
 
@@ -87,7 +103,7 @@ bool PouneDmxProcessor::ouvrirShow (const juce::File& f, juce::String& erreur)
     }
 
     moteur.remplacerShow (s);
-    fichierShow = f;
+    setFichierShow (f);
     return true;
 }
 
@@ -121,7 +137,7 @@ void PouneDmxProcessor::setStateInformation (const void* data, int sizeInBytes)
         return;
 
     const auto chemin = v.getProperty ("fichierShow", {}).toString();
-    fichierShow = chemin.isNotEmpty() ? juce::File (chemin) : juce::File();
+    setFichierShow (chemin.isNotEmpty() ? juce::File (chemin) : juce::File());
 
     Show s;
     s.depuisVar (v.getProperty ("show", {}));

@@ -223,6 +223,10 @@ juce::var Show::versVar() const
             opr->setProperty ("nom", pr.nom);
             opr->setProperty ("fondu", pr.fondu);
             opr->setProperty ("fonduEnTemps", pr.fonduEnTemps);
+            opr->setProperty ("media", pr.media);
+            opr->setProperty ("mediaNoirSiVide", pr.mediaNoirSiVide);
+            opr->setProperty ("mediaSon", pr.mediaSon);
+            opr->setProperty ("mediaFin", pr.mediaFin);
             opr->setProperty ("valeurs", tableauVersVar (pr.valeurs));
 
             juce::Array<juce::var> listeOsc;
@@ -301,6 +305,10 @@ void Show::depuisVar (const juce::var& v)
                     pr.nom = vpr.getProperty ("nom", {}).toString();
                     pr.fondu = (double) vpr.getProperty ("fondu", 0.0);
                     pr.fonduEnTemps = (bool) vpr.getProperty ("fonduEnTemps", false);
+                    pr.media = vpr.getProperty ("media", {}).toString();
+                    pr.mediaNoirSiVide = (bool) vpr.getProperty ("mediaNoirSiVide", false);
+                    pr.mediaSon = (bool) vpr.getProperty ("mediaSon", false);
+                    pr.mediaFin = juce::jlimit (0, 2, (int) vpr.getProperty ("mediaFin", 0));
                     varVersTableau (vpr.getProperty ("valeurs", {}), pr.valeurs);
 
                     if (auto* ao = vpr.getProperty ("oscillateurs", {}).getArray())

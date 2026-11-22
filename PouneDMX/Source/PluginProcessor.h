@@ -3,6 +3,7 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 #include "EnttecOpenDmx.h"
 #include "Moteur.h"
+#include "ClientProjection.h"
 
 class PouneDmxProcessor : public juce::AudioProcessor
 {
@@ -39,6 +40,11 @@ public:
 
     // Fichier de show (vide = pas encore enregistré)
     juce::File fichierShow;
+    void setFichierShow (const juce::File& f);
+
+    // Projection d'images et de vidéos (application EasyDMX Projection)
+    ClientProjection& getProjection() noexcept { return projection; }
+    std::atomic<bool> noirImage { false };
     bool enregistrerShow (const juce::File& f);
     bool ouvrirShow (const juce::File& f, juce::String& erreur);
 
@@ -51,6 +57,7 @@ public:
 private:
     EnttecOpenDmx sortie;   // déclarée avant le moteur (le moteur l'utilise)
     Moteur moteur { sortie };
+    ClientProjection projection;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (PouneDmxProcessor)
 };

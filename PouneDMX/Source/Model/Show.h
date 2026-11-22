@@ -39,6 +39,13 @@ struct Preset
     std::array<Oscillateur, 512> oscillateurs {};
     double fondu = 0.0;           // 0 = coupe franche
     bool fonduEnTemps = false;    // false = secondes, true = temps musicaux
+
+    // Média affiché par EasyDMX Projection au rappel du preset
+    enum FinVideo { Figer = 0, Boucle, FonduNoir };
+    juce::String media;           // chemin relatif au dossier du show (ex. "medias/feu.mp4") ou absolu
+    bool mediaNoirSiVide = false; // sans média : passer l'écran au noir (sinon l'image en cours reste)
+    bool mediaSon = false;        // son de la vidéo
+    int mediaFin = Figer;         // comportement en fin de vidéo
 };
 
 struct Banque

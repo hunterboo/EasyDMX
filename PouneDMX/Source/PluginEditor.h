@@ -45,7 +45,7 @@ private:
     juce::Label infoTempo;
     juce::Label labelMaster;
     juce::Slider master;
-    juce::TextButton boutonNoir;
+    juce::TextButton boutonNoir, boutonNoirImage;
 
     OngletPatch ongletPatch;
     OngletFaders ongletFaders;

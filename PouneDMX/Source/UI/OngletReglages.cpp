@@ -60,7 +60,86 @@ OngletReglages::OngletReglages (PouneDmxProcessor& p) : proc (p)
     addAndMakeVisible (canalPresets);
     addAndMakeVisible (canalBanques);
 
+    // --- Projection d'images et de vidéos
+    titreProjection.setText ("Projection (images et vidéos)", juce::dontSendNotification);
+    titreProjection.setFont (police (15.0f, juce::Font::bold));
+    titreProjection.setColour (juce::Label::textColourId, accent);
+    labelEcran.setText (fr ("Écran :"), juce::dontSendNotification);
+    aideProjection.setText (fr ("EasyDMX Projection affiche le média des presets en plein écran. "
+                                "Lancez-la une fois par séance (bouton ci-dessus), elle reçoit les ordres d'EasyDMX en local."),
+                            juce::dontSendNotification);
+    for (auto* lbl : { &titreProjection, &labelEcran, &cheminExe, &aideProjection })
+        addAndMakeVisible (*lbl);
+    labelEcran.setColour (juce::Label::textColourId, texteClair);
+    cheminExe.setColour (juce::Label::textColourId, texteClair);
+    aideProjection.setColour (juce::Label::textColourId, texteDoux);
+
+    ecran.addItem (fr ("Automatique (2e écran)"), 100);
+    for (int n = 1; n <= 4; ++n)
+        ecran.addItem (fr ("Écran ") + juce::String (n), n);
+    ecran.setSelectedId (juce::jmax (1, preferences().getIntValue ("ecranProjection", 100)), juce::dontSendNotification);
+    ecran.onChange = [this]
+    {
+        const int id = ecran.getSelectedId();
+        preferences().setValue ("ecranProjection", id);
+        proc.getProjection().ecran (id == 100 ? 0 : id);
+    };
+    addAndMakeVisible (ecran);
+
+    bChoisirExe.setButtonText (fr ("Emplacement de l'application…"));
+    bLancer.setButtonText ("Lancer la projection");
+    bChoisirExe.onClick = [this] { choisirExeProjection(); };
+    bLancer.onClick = [this] { lancerProjection(); };
+    for (auto* b : { &bChoisirExe, &bLancer })
+    {
+        styleBouton (*b);
+        addAndMakeVisible (*b);
+    }
+
     rafraichir();
+}
+
+juce::PropertiesFile& OngletReglages::preferences()
+{
+    if (prefs == nullptr)
+    {
+        juce::PropertiesFile::Options o;
+        o.applicationName = "EasyDMX";
+        o.filenameSuffix = ".settings";
+        o.folderName = "EasyDMX";
+        o.osxLibrarySubFolder = "Application Support";
+        prefs = std::make_unique<juce::PropertiesFile> (o);
+    }
+    return *prefs;
+}
+
+void OngletReglages::choisirExeProjection()
+{
+    const juce::File actuel (preferences().getValue ("exeProjection"));
+    selecteur = std::make_unique<juce::FileChooser> (fr ("Où se trouve « EasyDMX Projection.exe » ?"),
+                                                     actuel.existsAsFile() ? actuel : juce::File(), "*.exe");
+    selecteur->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles,
+                            [this] (const juce::FileChooser& fc)
+    {
+        if (fc.getResult().existsAsFile())
+        {
+            preferences().setValue ("exeProjection", fc.getResult().getFullPathName());
+            preferences().saveIfNeeded();
+            rafraichir();
+        }
+    });
+}
+
+void OngletReglages::lancerProjection()
+{
+    const juce::File exe (preferences().getValue ("exeProjection"));
+    if (! exe.existsAsFile())
+    {
+        choisirExeProjection();
+        return;
+    }
+    const int id = ecran.getSelectedId();
+    exe.startAsProcess ("--ecran " + juce::String (id == 100 ? 0 : id));
 }
 
 void OngletReglages::paint (juce::Graphics& g)
@@ -87,6 +166,17 @@ void OngletReglages::resized()
     labelBanques.setBounds (l2.removeFromLeft (90));
     canalBanques.setBounds (l2.removeFromLeft (160).reduced (2));
     aideMidi.setBounds (zone.removeFromTop (44));
+
+    zone.removeFromTop (16);
+    titreProjection.setBounds (zone.removeFromTop (26));
+    cheminExe.setBounds (zone.removeFromTop (24));
+    auto l3 = zone.removeFromTop (34);
+    labelEcran.setBounds (l3.removeFromLeft (60));
+    ecran.setBounds (l3.removeFromLeft (220).reduced (2));
+    l3.removeFromLeft (10);
+    bChoisirExe.setBounds (l3.removeFromLeft (240).reduced (3));
+    bLancer.setBounds (l3.removeFromLeft (190).reduced (3));
+    aideProjection.setBounds (zone.removeFromTop (40));
 }
 
 void OngletReglages::rafraichir()
@@ -95,6 +185,11 @@ void OngletReglages::rafraichir()
                                ? fr ("Pas encore enregistré (le show est gardé dans le projet Ableton)")
                                : proc.fichierShow.getFullPathName(),
                            juce::dontSendNotification);
+
+    const juce::File exe (preferences().getValue ("exeProjection"));
+    cheminExe.setText (exe.existsAsFile() ? exe.getFullPathName()
+                                          : fr ("Application EasyDMX Projection : emplacement à indiquer"),
+                       juce::dontSendNotification);
 
     auto& m = proc.getMoteur();
     int cp = 0, cb = 15;
@@ -132,7 +227,7 @@ void OngletReglages::nouveau()
             if (r != 1)
                 return;
             proc.getMoteur().remplacerShow (Show::parDefaut());
-            proc.fichierShow = juce::File();
+            proc.setFichierShow (juce::File());
             rafraichir();
             if (onShowRemplace)
                 onShowRemplace();

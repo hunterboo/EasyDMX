@@ -5,6 +5,7 @@
 #include "Model/Show.h"
 #include "EnttecOpenDmx.h"
 #include <atomic>
+#include <functional>
 
 // Le moteur : valeurs courantes des 512 canaux, fondus, rappel des presets,
 // master, noir, cadenas, et envoi vers la sortie DMX (~40 fois par seconde).
@@ -40,6 +41,11 @@ public:
     // Horloge musicale : position de l'hôte (en temps), écrite par le thread audio
     void majPositionHote (double ppq, bool lecture) noexcept;
     double getTempsMusical() const noexcept { return tempsMusical.load(); }
+
+    // Médias : dossier du fichier de show (pour les chemins relatifs) et rappel vers la projection
+    juce::File dossierShow;   // protégé par verrou ; vide si le show n'est pas enregistré
+    juce::File resoudreMedia (const juce::String& chemin) const;
+    std::function<void (const Preset&, double fonduSecondes)> onPresetRappele;   // appelé sous verrou
 
     // Presets
     void rappelerPreset (int banque, int preset);        // depuis l'interface

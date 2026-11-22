@@ -49,6 +49,19 @@ PouneDmxEditor::PouneDmxEditor (PouneDmxProcessor& p)
     boutonNoir.onClick = [this] { proc.getMoteur().noir = boutonNoir.getToggleState(); };
     addAndMakeVisible (boutonNoir);
 
+    boutonNoirImage.setButtonText ("NOIR IMAGE");
+    boutonNoirImage.setClickingTogglesState (true);
+    boutonNoirImage.setTooltip (fr ("Masque l'image ou la vidéo projetée (sans toucher à la lumière)"));
+    boutonNoirImage.setColour (juce::TextButton::buttonColourId, panneau.brighter (0.15f));
+    boutonNoirImage.setColour (juce::TextButton::buttonOnColourId, erreur);
+    boutonNoirImage.setToggleState (p.noirImage.load(), juce::dontSendNotification);
+    boutonNoirImage.onClick = [this]
+    {
+        proc.noirImage = boutonNoirImage.getToggleState();
+        proc.getProjection().masque (proc.noirImage.load());
+    };
+    addAndMakeVisible (boutonNoirImage);
+
     ongletReglages.onShowRemplace = [this]
     {
         vuTopologie = -1;
@@ -63,7 +76,7 @@ PouneDmxEditor::PouneDmxEditor (PouneDmxProcessor& p)
     addAndMakeVisible (onglets);
 
     setResizable (true, true);
-    setResizeLimits (900, 560, 3000, 2000);
+    setResizeLimits (1000, 560, 3000, 2000);
     setSize (1200, 720);
 
     timerCallback();
@@ -93,6 +106,8 @@ void PouneDmxEditor::resized()
     haut.removeFromLeft (6);
     etatSortie.setBounds (haut.removeFromLeft (330));
 
+    boutonNoirImage.setBounds (haut.removeFromRight (110).withSizeKeepingCentre (110, 32));
+    haut.removeFromRight (6);
     boutonNoir.setBounds (haut.removeFromRight (80).withSizeKeepingCentre (80, 32));
     haut.removeFromRight (8);
     master.setBounds (haut.removeFromRight (190).withSizeKeepingCentre (190, 26));

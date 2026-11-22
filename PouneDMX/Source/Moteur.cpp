@@ -163,6 +163,20 @@ void Moteur::rappelerPresetInterne (int banque, int preset)
 
     presetActif = preset;
     ++versionSelection;
+
+    if (onPresetRappele)
+        onPresetRappele (p, juce::jmax (0.0, fonduDuree));
+}
+
+juce::File Moteur::resoudreMedia (const juce::String& chemin) const
+{
+    if (chemin.isEmpty())
+        return {};
+    if (juce::File::isAbsolutePath (chemin))
+        return juce::File (chemin);
+
+    const juce::ScopedLock l (verrou);
+    return dossierShow != juce::File() ? dossierShow.getChildFile (chemin) : juce::File();
 }
 
 void Moteur::capturerDans (int banque, int preset)

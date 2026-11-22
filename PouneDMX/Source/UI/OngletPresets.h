@@ -3,6 +3,8 @@
 #include "Commun.h"
 #include "../Moteur.h"
 #include "Jauge.h"
+#include "FenetreMedia.h"
+#include <map>
 
 class OngletPresets : public juce::Component
 {
@@ -45,6 +47,8 @@ private:
     void renommerPreset();
     void supprimerPreset();
     void deplacerPreset (int sens);
+    void choisirMedia();
+    juce::Image miniature (const juce::File& f);   // vide pour une vidéo ou un fichier absent
     void appliquerFondu();
     void afficherFondu();
 
@@ -54,7 +58,8 @@ private:
     juce::ListBox listeBanques, listePresets;
     juce::Label titreBanques, titrePresets, labelFondu, aide;
     juce::TextButton bNouvelleBanque, bRenommerBanque, bSupprimerBanque;
-    juce::TextButton bNouveau, bEnregistrer, bRenommer, bSupprimer, bMonter, bDescendre;
+    juce::TextButton bNouveau, bEnregistrer, bRenommer, bSupprimer, bMonter, bDescendre, bMedia;
+    std::map<juce::String, juce::Image> miniatures;
     juce::Slider fondu;
     juce::ComboBox uniteFondu;
     bool majEnCours = false;

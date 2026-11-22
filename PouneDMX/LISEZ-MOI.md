@@ -31,3 +31,13 @@ Si la compilation échoue, copier le texte de la fenêtre **Sortie** et l'envoye
    ci-dessus, puis « Rescan ». Charger **EasyDMX** sur une piste MIDI, lancer un clip :
    la dernière note et le tempo doivent s'afficher.
 4. Ne pas lancer l'exe et le VST en même temps : le second affichera « Enttec déjà utilisée » (voyant orange).
+
+## EasyDMX Projection (images et vidéos)
+
+Le même « Tout générer » produit aussi `EasyDMX Projection.exe`, dans
+`out\build\x64-release\PouneDMX\EasyDMXProjection_artefacts\Release\`.
+
+1. Dans EasyDMX, onglet **Réglages** > **Emplacement de l'application…** : indiquer ce fichier (une seule fois).
+2. **Lancer la projection** : la fenêtre s'ouvre en plein écran sur le 2e écran (F11, Échap ou double-clic : fenêtre / plein écran).
+3. Onglet **Presets** > **Média…** : associer une image ou une vidéo au preset sélectionné.
+4. Le bouton **NOIR IMAGE** du bandeau masque la projection sans toucher à la lumière.

@@ -1,4 +1,5 @@
 #include "OngletPresets.h"
+#include "../Projection/Protocole.h"
 
 using namespace ui;
 
@@ -118,9 +119,35 @@ void OngletPresets::ModelePresets::paintListBoxItem (int row, juce::Graphics& g,
         x += largeurJauge + ecart;
     }
 
+    // Miniature du média (image) ou icône film (vidéo)
+    const int xNom = 182;
+    if (p.media.isNotEmpty())
+    {
+        const auto f = m.resoudreMedia (p.media);
+        auto zone = juce::Rectangle<float> (122.0f, 4.0f, 52.0f, (float) h - 8.0f);
+        g.setColour (juce::Colours::black);
+        g.fillRoundedRectangle (zone, 3.0f);
+
+        const auto img = onglet.miniature (f);
+        if (img.isValid())
+        {
+            g.drawImage (img, zone.reduced (1.0f), juce::RectanglePlacement::centred);
+        }
+        else
+        {
+            // Icône film : cadre + triangle "lecture"
+            g.setColour (f.existsAsFile() ? texteDoux : erreur);
+            g.drawRoundedRectangle (zone.reduced (1.0f), 3.0f, 1.0f);
+            juce::Path tri;
+            const auto c = zone.getCentre();
+            tri.addTriangle (c.x - 5.0f, c.y - 7.0f, c.x - 5.0f, c.y + 7.0f, c.x + 7.0f, c.y);
+            g.fillPath (tri);
+        }
+    }
+
     g.setColour (texteClair);
     g.setFont (police (14.0f, row == m.presetActif ? juce::Font::bold : juce::Font::plain));
-    g.drawText (p.nom, 125, 0, w - 125 - 115 - largeurJauges - 16, h, juce::Justification::centredLeft, true);
+    g.drawText (p.nom, xNom, 0, w - xNom - 115 - largeurJauges - 16, h, juce::Justification::centredLeft, true);
 
     g.setColour (texteDoux);
     g.setFont (police (12.0f));
@@ -180,6 +207,7 @@ OngletPresets::OngletPresets (Moteur& m) : moteur (m)
         { &bSupprimer,       "Supprimer",          [this] { supprimerPreset(); } },
         { &bMonter,          "Monter",             [this] { deplacerPreset (-1); } },
         { &bDescendre,       "Descendre",          [this] { deplacerPreset (1); } },
+        { &bMedia,           "Média…",             [this] { choisirMedia(); } },
     };
     for (const auto& d : defs)
     {
@@ -233,8 +261,8 @@ void OngletPresets::resized()
     fondu.setBounds (ligneFondu.reduced (2));
 
     auto bp = zone.removeFromBottom (36).withTrimmedTop (2);
-    const int wp = bp.getWidth() / 6;
-    for (auto* b : { &bNouveau, &bEnregistrer, &bRenommer, &bSupprimer, &bMonter, &bDescendre })
+    const int wp = bp.getWidth() / 7;
+    for (auto* b : { &bNouveau, &bEnregistrer, &bRenommer, &bSupprimer, &bMonter, &bDescendre, &bMedia })
         b->setBounds (bp.removeFromLeft (wp).reduced (2));
 
     listePresets.setBounds (zone.withTrimmedBottom (4));
@@ -480,4 +508,111 @@ void OngletPresets::deplacerPreset (int sens)
         moteur.presetActif = q;
     }
     rafraichir();
+}
+
+juce::Image OngletPresets::miniature (const juce::File& f)
+{
+    if (! f.existsAsFile() || ! protocole::estImage (f.getFileExtension()))
+        return {};
+
+    const auto cle = f.getFullPathName();
+    auto it = miniatures.find (cle);
+    if (it != miniatures.end())
+        return it->second;
+
+    auto img = juce::ImageFileFormat::loadFrom (f);
+    if (img.isValid())
+        img = img.rescaled (juce::jmax (1, img.getWidth() * 60 / juce::jmax (1, img.getHeight())), 60,
+                            juce::Graphics::mediumResamplingQuality);
+    miniatures[cle] = img;
+    return img;
+}
+
+void OngletPresets::choisirMedia()
+{
+    int b = 0, p = -1;
+    EditeurMedia::Reglages r;
+    juce::String nom;
+    {
+        const juce::ScopedLock l (moteur.verrou);
+        b = moteur.banqueActive;
+        p = moteur.presetActif;
+        if (b < 0 || b >= (int) moteur.show.banques.size()
+            || p < 0 || p >= (int) moteur.show.banques[(size_t) b].presets.size())
+        {
+            p = -1;
+        }
+        else
+        {
+            const auto& pr = moteur.show.banques[(size_t) b].presets[(size_t) p];
+            nom = pr.nom;
+            r.son = pr.mediaSon;
+            r.fin = pr.mediaFin;
+            r.noirSiVide = pr.mediaNoirSiVide;
+            r.fichier = moteur.resoudreMedia (pr.media);
+        }
+    }
+    if (p < 0)
+    {
+        message (this, fr ("Aucun preset sélectionné"), fr ("Cliquez d'abord sur le preset auquel associer un média."));
+        return;
+    }
+
+    EditeurMedia::ouvrir (this, fr ("Média : ") + nom, r, [this, b, p] (const EditeurMedia::Reglages& choix)
+    {
+        juce::String chemin;
+        bool avertir = false;
+
+        if (choix.fichier != juce::File())
+        {
+            juce::File dossier;
+            {
+                const juce::ScopedLock l (moteur.verrou);
+                dossier = moteur.dossierShow;
+            }
+
+            if (dossier != juce::File())
+            {
+                // Copie dans le dossier "medias" du show, chemin relatif (show transportable)
+                auto medias = dossier.getChildFile ("medias");
+                medias.createDirectory();
+                auto cible = medias.getChildFile (choix.fichier.getFileName());
+                if (! choix.fichier.isAChildOf (medias))
+                {
+                    if (cible.existsAsFile() && cible.getSize() != choix.fichier.getSize())
+                        cible = cible.getNonexistentSibling();
+                    if (! cible.existsAsFile())
+                        choix.fichier.copyFileTo (cible);
+                }
+                else
+                {
+                    cible = choix.fichier;
+                }
+                chemin = cible.getRelativePathFrom (dossier).replaceCharacter ('\\', '/');
+            }
+            else
+            {
+                chemin = choix.fichier.getFullPathName();
+                avertir = true;
+            }
+        }
+
+        {
+            const juce::ScopedLock l (moteur.verrou);
+            if (b < (int) moteur.show.banques.size() && p < (int) moteur.show.banques[(size_t) b].presets.size())
+            {
+                auto& pr = moteur.show.banques[(size_t) b].presets[(size_t) p];
+                pr.media = chemin;
+                pr.mediaSon = choix.son;
+                pr.mediaFin = choix.fin;
+                pr.mediaNoirSiVide = choix.noirSiVide;
+            }
+        }
+        listePresets.repaint();
+
+        if (avertir)
+            message (this, fr ("Show non enregistré"),
+                     fr ("Le média est référencé par son chemin complet. Enregistrez le show (onglet Réglages) puis "
+                         "réassociez le média pour qu'il soit copié dans le dossier \"medias\" du show."));
+    });
 }
