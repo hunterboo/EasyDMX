@@ -2,6 +2,7 @@
 
 #include "Commun.h"
 #include "../Model/Profil.h"
+#include <juce_gui_extra/juce_gui_extra.h>   // ColourSelector
 
 // Fenêtre de confirmation de la typologie d'un profil (import DMXis ou modification).
 // Un menu "type" et un menu "teinte" par canal, l'option "master sur les couleurs"
