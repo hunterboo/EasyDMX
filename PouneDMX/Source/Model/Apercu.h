@@ -10,6 +10,7 @@ struct Apercu
     juce::Colour teinte { juce::Colours::black };
     float niveau = 0.0f;
     bool strobe = false;
+    float vitesseStrobe = 0.0f;   // 0 (lent) à 1 (rapide), au-delà du seuil "Off" du canal
 
     static Apercu calculer (const Projecteur& p, const uint8_t* univers512)
     {
@@ -38,8 +39,22 @@ struct Apercu
                     aIntensite = true;
                     break;
                 case TypeCanal::Strobe:
-                    a.strobe = a.strobe || univers512[canal - 1] > 10;
+                {
+                    // Seuil : fin de la plage "Off" du profil si elle existe, sinon 0
+                    int seuil = 0;
+                    for (const auto& pl : c.plages)
+                        if (pl.min == 0 && pl.libelle.toLowerCase().contains ("off"))
+                            seuil = pl.max;
+
+                    const int valeur = univers512[canal - 1];
+                    if (valeur > seuil)
+                    {
+                        a.strobe = true;
+                        a.vitesseStrobe = juce::jmax (a.vitesseStrobe,
+                                                      (float) (valeur - seuil - 1) / (float) juce::jmax (1, 254 - seuil));
+                    }
                     break;
+                }
                 default:
                     break;
             }
