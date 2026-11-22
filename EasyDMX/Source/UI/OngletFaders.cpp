@@ -294,8 +294,13 @@ namespace
 {
     struct ChoixVitesse { const char* nom; double temps; };
     const ChoixVitesse vitesses[] = {
-        { "1/4 temps", 0.25 }, { "1/2 temps", 0.5 }, { "1 temps", 1.0 }, { "2 temps", 2.0 },
-        { "1 mesure", 4.0 }, { "2 mesures", 8.0 }, { "4 mesures", 16.0 }, { "8 mesures", 32.0 },
+        // Même liste que Show Buddy / DMXIS (en temps, mesure de 4 temps)
+        { "1/16 mesure", 0.25 }, { "1/8 mesure", 0.5 }, { "3/16 mesure", 0.75 }, { "1/4 mesure", 1.0 },
+        { "3/8 mesure", 1.5 }, { "1/2 mesure", 2.0 }, { "3/4 mesure", 3.0 }, { "1 mesure", 4.0 },
+        { "2 mesures", 8.0 }, { "3 mesures", 12.0 }, { "4 mesures", 16.0 }, { "6 mesures", 24.0 },
+        { "8 mesures", 32.0 }, { "12 mesures", 48.0 }, { "16 mesures", 64.0 }, { "24 mesures", 96.0 },
+        { "32 mesures", 128.0 }, { "48 mesures", 192.0 }, { "64 mesures", 256.0 }, { "96 mesures", 384.0 },
+        { "128 mesures", 512.0 },
     };
 }
 
@@ -404,7 +409,7 @@ void PanneauOscillateur::afficher (int c)
     majEnCours = true;
     actif.setToggleState (o.actif, juce::dontSendNotification);
     forme.setSelectedId (o.forme + 1, juce::dontSendNotification);
-    int idVitesse = 5;
+    int idVitesse = 8; // 1 mesure
     for (int i = 0; i < (int) std::size (vitesses); ++i)
         if (std::abs (vitesses[i].temps - o.vitesse) < 1.0e-6)
             idVitesse = i + 1;
