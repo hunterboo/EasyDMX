@@ -169,7 +169,7 @@ private:
         }
         finVideo = fin;
         videoTerminee = false;
-        video->setVolume (son ? 1.0f : 0.0f);
+        video->setAudioVolume (son ? 1.0f : 0.0f);
         video->setBounds (getLocalBounds());
         video->setVisible (! masque);
         video->setInterceptsMouseClicks (false, false);

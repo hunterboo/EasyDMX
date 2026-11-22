@@ -232,16 +232,16 @@ juce::var Show::versVar() const
             juce::Array<juce::var> listeOsc;
             for (int c = 0; c < 512; ++c)
             {
-                const auto& o = pr.oscillateurs[(size_t) c];
-                if (! o.actif)
+                const auto& osc = pr.oscillateurs[(size_t) c];
+                if (! osc.actif)
                     continue;
                 auto* oo = new juce::DynamicObject();
                 oo->setProperty ("canal", c + 1);
-                oo->setProperty ("forme", o.forme);
-                oo->setProperty ("amount", o.amount);
-                oo->setProperty ("offset", o.offset);
-                oo->setProperty ("vitesse", o.vitesse);
-                oo->setProperty ("shape", o.shape);
+                oo->setProperty ("forme", osc.forme);
+                oo->setProperty ("amount", osc.amount);
+                oo->setProperty ("offset", osc.offset);
+                oo->setProperty ("vitesse", osc.vitesse);
+                oo->setProperty ("shape", osc.shape);
                 listeOsc.add (juce::var (oo));
             }
             opr->setProperty ("oscillateurs", listeOsc);
