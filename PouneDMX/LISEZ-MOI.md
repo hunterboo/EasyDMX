@@ -10,13 +10,13 @@ Squelette du VST : il compile un **VST3** et une version **autonome (.exe)**, av
 
 ## Compiler (Visual Studio)
 
-1. Ouvrir Visual Studio, puis **Fichier > Ouvrir > Dossier…** et choisir le dossier `PouneDMX`.
+1. Ouvrir Visual Studio, puis **Fichier > Ouvrir > Dossier…** et choisir le dossier du dépôt (`AnimateYourSounds`).
 2. Visual Studio détecte le `CMakeLists.txt` et lance la configuration. La première fois, il **télécharge JUCE**
    depuis GitHub : compter quelques minutes (barre de sortie en bas).
 3. En haut, dans la liste des configurations, choisir **x64 Release**.
 4. **Générer > Générer tout** (Ctrl+Maj+B).
 
-Résultats (dans `out\build\x64-release\PouneDMX_artefacts\Release\`) :
+Résultats (dans `out\build\x64-release\PouneDMX\PouneDMX_artefacts\Release\`) :
 
 - `VST3\Poune DMX.vst3`
 - `Standalone\Poune DMX.exe`
