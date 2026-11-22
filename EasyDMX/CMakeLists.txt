@@ -15,8 +15,8 @@ FetchContent_MakeAvailable(JUCE)
 
 juce_add_plugin(EasyDMX
     COMPANY_NAME                "EasyDMX"
-    PLUGIN_MANUFACTURER_CODE    Poun
-    PLUGIN_CODE                 Pdmx
+    PLUGIN_MANUFACTURER_CODE    Edmx
+    PLUGIN_CODE                 Edm1
     FORMATS                     VST3 Standalone
     PRODUCT_NAME                "EasyDMX"
     IS_SYNTH                    TRUE
