@@ -39,7 +39,8 @@ target_sources(PouneDMX PRIVATE
     Source/UI/OngletPatch.cpp
     Source/UI/OngletFaders.cpp
     Source/UI/OngletPresets.cpp
-    Source/UI/OngletReglages.cpp)
+    Source/UI/OngletReglages.cpp
+    Source/UI/FenetreTypologie.cpp)
 
 target_compile_definitions(PouneDMX PUBLIC
     JUCE_WEB_BROWSER=0

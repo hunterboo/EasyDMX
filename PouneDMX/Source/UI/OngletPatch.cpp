@@ -106,6 +106,23 @@ void DetailProjecteur::paint (juce::Graphics& g)
         g.setColour (texteClair);
         g.drawText (c.nom, ligne.removeFromLeft (110), juce::Justification::centredLeft, true);
 
+        auto zoneType = ligne.removeFromLeft (150);
+        if (c.type == TypeCanal::Couleur)
+        {
+            g.setColour (c.teinte);
+            g.fillEllipse (zoneType.removeFromLeft (14).withSizeKeepingCentre (10, 10).toFloat());
+            zoneType.removeFromLeft (4);
+            const auto nomT = typologie::nomTeinte (c.teinte);
+            g.setColour (texteClair);
+            g.drawText (fr ("Couleur ") + (nomT.isNotEmpty() ? nomT.toLowerCase() : fr ("perso")), zoneType,
+                        juce::Justification::centredLeft, true);
+        }
+        else
+        {
+            g.setColour (texteClair);
+            g.drawText (typologie::nom (c.type), zoneType, juce::Justification::centredLeft, true);
+        }
+
         const int verrou = canal >= 1 && canal <= 512 ? show.cadenas[(size_t) (canal - 1)] : -1;
         if (verrou >= 0)
         {
@@ -149,7 +166,9 @@ OngletPatch::OngletPatch (Moteur& m) : moteur (m), grille (m), detail (m)
     boutonRenommer.onClick  = [this] { renommer(); };
     boutonAdresse.onClick   = [this] { changerAdresse(); };
     boutonSupprimer.onClick = [this] { supprimer(); };
-    for (auto* b : { &boutonAjouter, &boutonRenommer, &boutonAdresse, &boutonSupprimer })
+    boutonTypologie.setButtonText (fr ("Typologie…"));
+    boutonTypologie.onClick = [this] { modifierTypologie(); };
+    for (auto* b : { &boutonAjouter, &boutonRenommer, &boutonAdresse, &boutonSupprimer, &boutonTypologie })
     {
         styleBouton (*b);
         addAndMakeVisible (*b);
@@ -169,10 +188,12 @@ void OngletPatch::resized()
 
     auto gauche = zone.removeFromLeft (260);
     titreListe.setBounds (gauche.removeFromTop (22));
-    auto boutons = gauche.removeFromBottom (68);
+    auto boutons = gauche.removeFromBottom (102);
     liste.setBounds (gauche.withTrimmedBottom (6));
     auto l1 = boutons.removeFromTop (32);
     boutonAjouter.setBounds (l1.reduced (2));
+    auto l0 = boutons.removeFromTop (34).withTrimmedTop (2);
+    boutonTypologie.setBounds (l0.reduced (2));
     auto l2 = boutons.removeFromTop (34).withTrimmedTop (2);
     const int w = l2.getWidth() / 3;
     boutonRenommer.setBounds (l2.removeFromLeft (w).reduced (2));
@@ -269,27 +290,41 @@ void OngletPatch::ajouterProjecteur()
         if (! f.existsAsFile())
             return;
 
-        Projecteur p;
+        Profil profil;
         juce::String err;
-        if (! Profil::importerDmxis (f, p.profil, err))
+        if (! Profil::importerDmxis (f, profil, err))
         {
             message (this, fr ("Import impossible"), err);
             return;
         }
 
-        int index = 0;
+        EditeurTypologie::ouvrir (this, fr ("Typologie du projecteur importé"), profil, true,
+                                  [this] (const Profil& confirme, const std::vector<bool>& verrouiller)
         {
-            const juce::ScopedLock l (moteur.verrou);
-            auto& show = moteur.show;
-            p.nom = p.profil.modele;
-            p.adresse = show.prochaineAdresseLibre (p.profil.nbCanaux());
-            p.couleur = Show::couleurParDefaut ((int) show.projecteurs.size());
-            show.projecteurs.push_back (p);
-            index = (int) show.projecteurs.size() - 1;
-            moteur.majTopologie();
-        }
-        rafraichir();
-        selectionner (index);
+            int index = 0;
+            {
+                const juce::ScopedLock l (moteur.verrou);
+                auto& show = moteur.show;
+                Projecteur p;
+                p.profil = confirme;
+                p.nom = confirme.modele;
+                p.adresse = show.prochaineAdresseLibre (confirme.nbCanaux());
+                p.couleur = Show::couleurParDefaut ((int) show.projecteurs.size());
+
+                for (int i = 0; i < (int) verrouiller.size(); ++i)
+                {
+                    const int canal = p.adresse + i;
+                    if (verrouiller[(size_t) i] && canal >= 1 && canal <= 512)
+                        show.cadenas[(size_t) (canal - 1)] = 0;
+                }
+
+                show.projecteurs.push_back (p);
+                index = (int) show.projecteurs.size() - 1;
+                moteur.majTopologie();
+            }
+            rafraichir();
+            selectionner (index);
+        });
     });
 }
 
@@ -359,4 +394,31 @@ void OngletPatch::supprimer()
     }
     liste.deselectAllRows();
     rafraichir();
+}
+
+void OngletPatch::modifierTypologie()
+{
+    const int i = liste.getSelectedRow();
+    Profil profil;
+    {
+        const juce::ScopedLock l (moteur.verrou);
+        if (i < 0 || i >= (int) moteur.show.projecteurs.size())
+            return;
+        profil = moteur.show.projecteurs[(size_t) i].profil;
+    }
+
+    EditeurTypologie::ouvrir (this, fr ("Typologie : ") + profil.modele, profil, false,
+                              [this] (const Profil& confirme, const std::vector<bool>&)
+    {
+        {
+            // Appliqué à tous les projecteurs du même modèle (ex. les deux PAR)
+            const juce::ScopedLock l (moteur.verrou);
+            for (auto& p : moteur.show.projecteurs)
+                if (p.profil.fabricant == confirme.fabricant && p.profil.modele == confirme.modele
+                    && p.profil.nbCanaux() == confirme.nbCanaux())
+                    p.profil = confirme;
+            moteur.majTopologie();
+        }
+        rafraichir();
+    });
 }

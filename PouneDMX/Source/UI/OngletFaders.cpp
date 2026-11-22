@@ -26,9 +26,21 @@ void BoutonVerrou::paintButton (juce::Graphics& g, bool survol, bool)
 }
 
 // ---------------------------------------------------------------- Bande
-BandeFader::BandeFader (Moteur& m, int c, const juce::String& n, juce::Colour col)
-    : canal (c), moteur (m), couleur (col), nomCanal (n)
+BandeFader::BandeFader (Moteur& m, int c, const CanalProfil& cp)
+    : canal (c), moteur (m),
+      couleur (cp.type == TypeCanal::Couleur ? cp.teinte : texteDoux),
+      nomCanal (cp.nom)
 {
+    const auto& n = cp.nom;
+
+    type.setText (typologie::abrege (cp.type), juce::dontSendNotification);
+    type.setJustificationType (juce::Justification::centred);
+    type.setFont (police (8.0f));
+    type.setColour (juce::Label::textColourId, texteDoux);
+    type.setBorderSize (juce::BorderSize<int> (0));
+    type.setTooltip (typologie::nom (cp.type));
+    addAndMakeVisible (type);
+
     nom.setText (n, juce::dontSendNotification);
     nom.setJustificationType (juce::Justification::centredBottom);
     nom.setFont (police (9.0f, juce::Font::bold));
@@ -79,6 +91,7 @@ void BandeFader::resized()
 {
     auto r = getLocalBounds().reduced (1, 0);
     nom.setBounds (r.removeFromTop (24));
+    type.setBounds (r.removeFromTop (11));
     r.removeFromTop (2);
     cadenas.setBounds (r.removeFromBottom (18).reduced (2, 0));
     r.removeFromBottom (2);
@@ -124,13 +137,14 @@ void ContenuFaders::reconstruire()
             gr.nom = p.nom;
             gr.couleur = p.couleur;
             gr.premier = (int) bandes.size();
+            gr.projecteur = (int) groupes.size();
 
             for (int i = 0; i < p.profil.nbCanaux(); ++i)
             {
                 const int canal = p.adresse + i;
                 if (canal < 1 || canal > 512)
                     continue;
-                bandes.push_back (std::make_unique<BandeFader> (moteur, canal, p.profil.canaux[(size_t) i].nom, p.couleur));
+                bandes.push_back (std::make_unique<BandeFader> (moteur, canal, p.profil.canaux[(size_t) i]));
             }
 
             gr.nombre = (int) bandes.size() - gr.premier;
@@ -180,9 +194,14 @@ void ContenuFaders::paint (juce::Graphics& g)
         g.fillRoundedRectangle (r, 6.0f);
         g.setColour (gr.couleur);
         g.drawRoundedRectangle (r, 6.0f, 1.2f);
+        // Jauge d'état du projecteur (sortie réelle : master, noir et verrous compris)
+        auto zoneJauge = r.removeFromRight (16.0f).reduced (3.0f, 3.0f);
+        if (gr.projecteur < (int) apercus.size())
+            dessinerJauge (g, zoneJauge, apercus[(size_t) gr.projecteur]);
+
         g.setColour (texteClair);
-        g.setFont (police (14.0f, juce::Font::bold));
-        g.drawText (gr.nom, r.toNearestInt().reduced (8, 0), juce::Justification::centredLeft, true);
+        g.setFont (police (13.0f, juce::Font::bold));
+        g.drawText (gr.nom, r.toNearestInt().reduced (6, 0), juce::Justification::centredLeft, true);
         x += w + ecartGroupe;
     }
 }
@@ -193,7 +212,13 @@ void ContenuFaders::mettreAJourValeurs()
         return;
 
     const auto valeurs = moteur.getValeurs();
+    const auto sortie = moteur.getSortie();
     const juce::ScopedLock l (moteur.verrou);
+
+    apercus.clear();
+    for (const auto& p : moteur.show.projecteurs)
+        apercus.push_back (Apercu::calculer (p, sortie.data()));
+    repaint (0, 0, getWidth(), hauteurEntete);
 
     for (auto& b : bandes)
     {

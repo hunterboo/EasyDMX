@@ -2,6 +2,7 @@
 
 #include "Commun.h"
 #include "../Moteur.h"
+#include "FenetreTypologie.h"
 
 // Grille des 512 canaux DMX, colorée par projecteur
 class GrilleCanaux : public juce::Component
@@ -53,12 +54,13 @@ private:
     void renommer();
     void changerAdresse();
     void supprimer();
+    void modifierTypologie();
 
     Moteur& moteur;
     GrilleCanaux grille;
     DetailProjecteur detail;
     juce::ListBox liste;
     juce::Label titreListe, titreGrille, infoConflits;
-    juce::TextButton boutonAjouter, boutonRenommer, boutonAdresse, boutonSupprimer;
+    juce::TextButton boutonAjouter, boutonRenommer, boutonAdresse, boutonSupprimer, boutonTypologie;
     std::unique_ptr<juce::FileChooser> selecteur;
 };

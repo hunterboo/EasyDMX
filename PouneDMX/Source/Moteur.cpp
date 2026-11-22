@@ -16,9 +16,22 @@ void Moteur::majTopologie()
 {
     for (int c = 1; c <= 512; ++c)
     {
+        const auto i = (size_t) (c - 1);
+        const int proj = show.proprietaire (c);
         const auto* cp = show.canalProfil (c);
-        aPalier[(size_t) (c - 1)]   = cp != nullptr && cp->estAPalier();
-        intensite[(size_t) (c - 1)] = cp != nullptr && cp->estIntensite();
+
+        if (cp == nullptr || proj < 0)
+        {
+            aPalier[i] = false;
+            masterApplique[i] = false;
+            estCouleur[i] = false;
+            continue;
+        }
+
+        const bool masterSurCouleurs = show.projecteurs[(size_t) proj].profil.masterSurCouleurs;
+        aPalier[i] = ! typologie::fondu (cp->type);
+        estCouleur[i] = cp->type == TypeCanal::Couleur;
+        masterApplique[i] = cp->type == TypeCanal::Intensite || (estCouleur[i] && masterSurCouleurs);
     }
 
     canalPresets = show.canalPresets;
@@ -177,7 +190,7 @@ void Moteur::hiResTimerCallback()
                 fonduEnCours = false;
         }
 
-        // Calcul de la sortie : cadenas, noir, master
+        // Calcul de la sortie : cadenas, noir (couleurs à 0), master (intensités, ou couleurs sans dimmer)
         const bool toutNoir = noir.load();
         const float m = juce::jlimit (0.0f, 1.0f, master.load());
 
@@ -187,9 +200,9 @@ void Moteur::hiResTimerCallback()
 
             if (show.cadenas[i] >= 0)
                 v = (float) show.cadenas[i];
-            else if (toutNoir)
+            else if (toutNoir && estCouleur[i])
                 v = 0.0f;
-            else if (intensite[i])
+            else if (masterApplique[i])
                 v *= m;
 
             trame[i] = (uint8_t) juce::jlimit (0, 255, juce::roundToInt (v));

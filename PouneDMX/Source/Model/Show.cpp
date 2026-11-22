@@ -66,9 +66,11 @@ Show Show::parDefaut()
     ajouter ("PAR 1",     15, profilPar,      "UKing",   "LED Par Light RGBW 8 Channel");
     ajouter ("PAR 2",     23, profilPar,      "UKing",   "LED Par Light RGBW 8 Channel");
 
-    // Le canal FUNC des PAR doit rester à 0 (au-delà de 3 : programmes internes)
-    s.cadenas[21 - 1] = 0;
-    s.cadenas[29 - 1] = 0;
+    // Les canaux Mode / Programme sont verrouillés à 0 (ex. FUNC des PAR : au-delà de 3, programmes internes)
+    for (const auto& p : s.projecteurs)
+        for (int i = 0; i < p.profil.nbCanaux(); ++i)
+            if (p.profil.canaux[(size_t) i].type == TypeCanal::Mode)
+                s.cadenas[(size_t) (p.adresse + i - 1)] = 0;
 
     Banque b;
     b.nom = "Poune Scenario 1";

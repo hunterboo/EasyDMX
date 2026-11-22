@@ -58,8 +58,9 @@ private:
     std::array<float, 512> actuel {};
     std::array<float, 512> depart {};
     std::array<float, 512> cible {};
-    std::array<bool, 512> aPalier {};
-    std::array<bool, 512> intensite {};
+    std::array<bool, 512> aPalier {};      // pas de fondu (strobe, mode, vitesse...)
+    std::array<bool, 512> masterApplique {};
+    std::array<bool, 512> estCouleur {};   // mis à 0 par le bouton Noir
     std::array<uint8_t, 512> dernierEnvoi {};
 
     bool fonduEnCours = false;
