@@ -168,15 +168,67 @@ void Moteur::rappelerPresetInterne (int banque, int preset)
         onPresetRappele (p, juce::jmax (0.0, fonduDuree));
 }
 
+// Retrouve le fichier d'un média, même si le show a changé d'ordinateur ou de dossier :
+// 1. le chemin enregistré (absolu, ou relatif au fichier de show) ;
+// 2. sinon, le même nom de fichier dans les dossiers habituels (medias, images) près du show ;
+// 3. sinon, le même nom de fichier n'importe où dans le dossier des médias choisi dans Réglages.
 juce::File Moteur::resoudreMedia (const juce::String& chemin) const
 {
     if (chemin.isEmpty())
         return {};
-    if (juce::File::isAbsolutePath (chemin))
-        return juce::File (chemin);
 
     const juce::ScopedLock l (verrou);
-    return dossierShow != juce::File() ? dossierShow.getChildFile (chemin) : juce::File();
+    if (auto it = cacheMedias.find (chemin); it != cacheMedias.end())
+        return it->second;
+
+    const bool absolu = juce::File::isAbsolutePath (chemin);
+    juce::File prevu;
+    if (absolu)
+        prevu = juce::File (chemin);
+    else if (dossierShow != juce::File())
+        prevu = dossierShow.getChildFile (chemin);
+
+    auto trouve = [&]() -> juce::File
+    {
+        if (prevu.existsAsFile())
+            return prevu;
+
+        const auto nom = chemin.fromLastOccurrenceOf ("/", false, false)
+                               .fromLastOccurrenceOf ("\\", false, false);
+        if (nom.isEmpty())
+            return {};
+
+        for (const auto& base : { dossierMedias, dossierShow })
+        {
+            if (base == juce::File() || ! base.isDirectory())
+                continue;
+            for (const auto& f : { base.getChildFile (nom),
+                                   base.getChildFile ("medias").getChildFile (nom),
+                                   base.getChildFile ("images").getChildFile (nom),
+                                   base.getParentDirectory().getChildFile ("medias").getChildFile (nom),
+                                   base.getParentDirectory().getChildFile ("images").getChildFile (nom) })
+                if (f.existsAsFile())
+                    return f;
+        }
+
+        if (dossierMedias.isDirectory())
+        {
+            const auto trouves = dossierMedias.findChildFiles (juce::File::findFiles, true, nom);
+            if (! trouves.isEmpty())
+                return trouves.getFirst();
+        }
+        return {};
+    }();
+
+    const auto resultat = trouve != juce::File() ? trouve : prevu;
+    cacheMedias[chemin] = resultat;
+    return resultat;
+}
+
+void Moteur::viderCacheMedias()
+{
+    const juce::ScopedLock l (verrou);
+    cacheMedias.clear();
 }
 
 void Moteur::capturerDans (int banque, int preset)

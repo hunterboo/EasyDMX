@@ -37,4 +37,6 @@ Les shows sont enregistrés par défaut dans `Documents\EasyDMX`, avec leurs mé
    sinon, **Emplacement de l'application…** pour l'indiquer.
 2. **Lancer la projection** : la fenêtre s'ouvre en plein écran sur le 2e écran (F11, Échap ou double-clic : fenêtre / plein écran).
 3. Onglet **Presets** > **Média…** : associer une image ou une vidéo au preset sélectionné.
-4. Le bouton **NOIR IMAGE** du bandeau masque la projection sans toucher à la lumière.
+4. **Sur un autre ordinateur**, si les images n'apparaissent pas : **Réglages > Dossier des médias…** et choisir le dossier
+   qui contient les images (sous-dossiers compris). EasyDMX retrouve chaque média par son nom de fichier.
+5. Le bouton **NOIR IMAGE** du bandeau masque la projection sans toucher à la lumière.

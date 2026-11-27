@@ -26,15 +26,15 @@ private:
     juce::File exeProjection();
     void lancerProjection();
     juce::PropertiesFile& preferences();
+    void choisirDossierMedias();
 
     EasyDmxProcessor& proc;
     juce::Label titreFichier, cheminFichier, titreMidi, labelPresets, labelBanques, aideMidi;
     juce::TextButton bNouveau, bOuvrir, bEnregistrer, bEnregistrerSous;
     juce::ComboBox canalPresets, canalBanques;
-    juce::Label titreProjection, labelEcran, cheminExe, aideProjection;
+    juce::Label titreProjection, labelEcran, cheminExe, aideProjection, cheminMedias;
     juce::ComboBox ecran;
-    juce::TextButton bChoisirExe, bLancer;
-    std::unique_ptr<juce::PropertiesFile> prefs;
+    juce::TextButton bChoisirExe, bLancer, bDossierMedias;
     std::unique_ptr<juce::FileChooser> selecteur;
     bool majEnCours = false;
 };

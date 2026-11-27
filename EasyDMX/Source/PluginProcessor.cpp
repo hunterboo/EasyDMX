@@ -1,10 +1,18 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
+#include "Preferences.h"
 
 EasyDmxProcessor::EasyDmxProcessor()
     : AudioProcessor (BusesProperties().withOutput ("Sortie", juce::AudioChannelSet::stereo(), true))
 {
     sortie.demarrer();
+
+    // Dossier des médias propre à cet ordinateur (Réglages)
+    {
+        const juce::String d = easydmx::preferences().getValue ("dossierMedias");
+        const juce::ScopedLock l (moteur.verrou);
+        moteur.dossierMedias = d.isNotEmpty() ? juce::File (d) : juce::File();
+    }
 
     // Au rappel d'un preset : envoyer son média à EasyDMX Projection
     moteur.onPresetRappele = [this] (const Preset& p, double fondu)
@@ -21,6 +29,7 @@ void EasyDmxProcessor::setFichierShow (const juce::File& f)
     fichierShow = f;
     const juce::ScopedLock l (moteur.verrou);
     moteur.dossierShow = f == juce::File() ? juce::File() : f.getParentDirectory();
+    moteur.viderCacheMedias();
 }
 
 EasyDmxProcessor::~EasyDmxProcessor()

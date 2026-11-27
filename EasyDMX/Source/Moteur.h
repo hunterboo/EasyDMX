@@ -1,5 +1,7 @@
 #pragma once
 
+#include <map>
+
 #include <juce_core/juce_core.h>
 #include <juce_events/juce_events.h>
 #include "Model/Show.h"
@@ -44,6 +46,8 @@ public:
 
     // Médias : dossier du fichier de show (pour les chemins relatifs) et rappel vers la projection
     juce::File dossierShow;   // protégé par verrou ; vide si le show n'est pas enregistré
+    juce::File dossierMedias; // protégé par verrou ; dossier choisi dans Réglages (propre à cet ordinateur)
+    void viderCacheMedias();  // à appeler quand dossierShow ou dossierMedias change
     juce::File resoudreMedia (const juce::String& chemin) const;
     std::function<void (const Preset&, double fonduSecondes)> onPresetRappele;   // appelé sous verrou
 
@@ -88,6 +92,7 @@ private:
     double fonduDebut = 0.0;
 
     std::array<Oscillateur, 512> oscillateurs {};   // protégé par verrou
+    mutable std::map<juce::String, juce::File> cacheMedias;   // protégé par verrou
 
     // Horloge : en lecture, on suit la position d'Ableton ; à l'arrêt, on continue au dernier tempo
     std::atomic<double> ppqHote { 0.0 };

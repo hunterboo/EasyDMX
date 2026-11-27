@@ -1,4 +1,5 @@
 #include "OngletReglages.h"
+#include "../Preferences.h"
 #include "../PluginProcessor.h"
 
 using namespace ui;
@@ -110,7 +111,13 @@ OngletReglages::OngletReglages (EasyDmxProcessor& p) : proc (p)
     bLancer.setButtonText ("Lancer la projection");
     bChoisirExe.onClick = [this] { choisirExeProjection(); };
     bLancer.onClick = [this] { lancerProjection(); };
-    for (auto* b : { &bChoisirExe, &bLancer })
+    bDossierMedias.setButtonText (fr ("Dossier des médias…"));
+    bDossierMedias.setTooltip (fr ("Si les images n'apparaissent pas sur cet ordinateur : choisissez le dossier qui les contient "
+                                   "(les sous-dossiers sont fouillés, les fichiers sont retrouvés par leur nom)"));
+    bDossierMedias.onClick = [this] { choisirDossierMedias(); };
+    cheminMedias.setColour (juce::Label::textColourId, texteClair);
+    addAndMakeVisible (cheminMedias);
+    for (auto* b : { &bChoisirExe, &bLancer, &bDossierMedias })
     {
         styleBouton (*b);
         addAndMakeVisible (*b);
@@ -121,16 +128,36 @@ OngletReglages::OngletReglages (EasyDmxProcessor& p) : proc (p)
 
 juce::PropertiesFile& OngletReglages::preferences()
 {
-    if (prefs == nullptr)
+    return easydmx::preferences();
+}
+
+void OngletReglages::choisirDossierMedias()
+{
+    juce::File actuel;
     {
-        juce::PropertiesFile::Options o;
-        o.applicationName = "EasyDMX";
-        o.filenameSuffix = ".settings";
-        o.folderName = "EasyDMX";
-        o.osxLibrarySubFolder = "Application Support";
-        prefs = std::make_unique<juce::PropertiesFile> (o);
+        const juce::ScopedLock l (proc.getMoteur().verrou);
+        actuel = proc.getMoteur().dossierMedias;
     }
-    return *prefs;
+    selecteur = std::make_unique<juce::FileChooser> (fr ("Dossier où se trouvent les images et vidéos sur cet ordinateur"),
+                                                     actuel.isDirectory() ? actuel : proc.fichierShow.getParentDirectory());
+    selecteur->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectDirectories,
+                            [this] (const juce::FileChooser& fc)
+    {
+        const auto d = fc.getResult();
+        if (! d.isDirectory())
+            return;
+        preferences().setValue ("dossierMedias", d.getFullPathName());
+        preferences().saveIfNeeded();
+        {
+            auto& m = proc.getMoteur();
+            const juce::ScopedLock l (m.verrou);
+            m.dossierMedias = d;
+        }
+        proc.getMoteur().viderCacheMedias();
+        rafraichir();
+        if (onShowRemplace)
+            onShowRemplace();   // redessine les miniatures des presets
+    });
 }
 
 juce::File OngletReglages::exeProjection()
@@ -204,6 +231,10 @@ void OngletReglages::resized()
     l3.removeFromLeft (10);
     bChoisirExe.setBounds (l3.removeFromLeft (240).reduced (3));
     bLancer.setBounds (l3.removeFromLeft (190).reduced (3));
+    auto l4 = zone.removeFromTop (34);
+    bDossierMedias.setBounds (l4.removeFromLeft (240).reduced (3));
+    l4.removeFromLeft (10);
+    cheminMedias.setBounds (l4);
     aideProjection.setBounds (zone.removeFromTop (40));
 }
 
@@ -221,11 +252,16 @@ void OngletReglages::rafraichir()
 
     auto& m = proc.getMoteur();
     int cp = 0, cb = 15;
+    juce::File medias;
     {
         const juce::ScopedLock l (m.verrou);
         cp = m.show.canalPresets;
         cb = m.show.canalBanques;
+        medias = m.dossierMedias;
     }
+    cheminMedias.setText (medias.isDirectory() ? medias.getFullPathName()
+                                               : fr ("Médias cherchés à côté du fichier de show (dossiers medias et images)"),
+                          juce::dontSendNotification);
     majEnCours = true;
     canalPresets.setSelectedId (cp == 0 ? 100 : cp, juce::dontSendNotification);
     canalBanques.setSelectedId (cb, juce::dontSendNotification);
