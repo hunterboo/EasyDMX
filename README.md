@@ -6,6 +6,7 @@ DMX lighting and image/video projection controller, operated from within Ableton
 Interface available in French or English (defaults to your Windows system language; can be changed in Settings).
 
 For compilation and getting started, please refer to EasyDMX/README.md.
+
 --------------------------------------------------------------------------------------------------------------------------
 # EasyDMX
 
