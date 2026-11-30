@@ -1,4 +1,13 @@
 # EasyDMX
+DMX lighting and image/video projection controller, operated from within Ableton Live.
+
+- **EasyDMX**: VST3 plugin + standalone application. Features Enttec Open DMX output, presets and banks with crossfades, MIDI note triggering, tempo-synced oscillators, and a fixture preview window.
+- **EasyDMX Projection**: A companion application that displays the image or video associated with each preset in full-screen mode.
+Interface available in French or English (defaults to your Windows system language; can be changed in Settings).
+
+For compilation and getting started, please refer to EasyDMX/README.md.
+--------------------------------------------------------------------------------------------------------------------------
+# EasyDMX
 
 Contrôleur lumière DMX et projection d'images / vidéos, piloté depuis Ableton Live.
 
