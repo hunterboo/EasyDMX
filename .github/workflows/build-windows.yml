@@ -1,0 +1,75 @@
+# Compilation Windows d'EasyDMX sur les machines de GitHub (GitHub Actions).
+#
+# Quand ?  - à chaque push sur la branche main ;
+#          - à la demande : onglet Actions > « Build Windows » > Run workflow ;
+#          - à chaque tag de version (ex. v0.2.0) : le zip est aussi publié dans « Releases ».
+# Quoi ?   les mêmes étapes que « Générer > Tout générer » dans Visual Studio (preset x64-release).
+# Résultat : un zip « EasyDMX-windows » à télécharger en bas de la page du run (onglet Actions),
+#            contenant le VST3, l'exe autonome et EasyDMX Projection.
+
+name: Build Windows
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  workflow_dispatch:
+
+permissions:
+  contents: write   # nécessaire uniquement pour publier une Release lors d'un tag
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 60
+
+    steps:
+      # 1. Récupérer le code du dépôt sur la machine virtuelle
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      # 2. Activer le compilateur Microsoft (cl.exe) en 64 bits, comme dans Visual Studio
+      - name: Préparer Visual Studio (x64)
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      # 3. Configurer : CMake lit CMakeLists.txt, télécharge JUCE si besoin, prépare la compilation
+      - name: Configurer (CMake, preset x64-release)
+        run: cmake --preset x64-release
+
+      # 4. Compiler : produit le VST3, l'exe autonome et EasyDMX Projection
+      - name: Compiler
+        run: cmake --build out/build/x64-release --parallel
+
+      # 5. Rassembler les fichiers utiles dans un dossier « livraison »
+      - name: Préparer le livrable
+        shell: pwsh
+        run: |
+          $art = "out/build/x64-release/EasyDMX"
+          New-Item -ItemType Directory -Force livraison | Out-Null
+          Copy-Item -Recurse "$art/EasyDMX_artefacts/Release/VST3/EasyDMX.vst3" livraison/
+          Copy-Item "$art/EasyDMX_artefacts/Release/Standalone/EasyDMX.exe" livraison/
+          Copy-Item "$art/EasyDMXProjection_artefacts/Release/EasyDMX Projection.exe" livraison/
+          Copy-Item EasyDMX/LISEZ-MOI.md livraison/
+          Get-ChildItem -Recurse livraison | Select-Object FullName, Length
+
+      # 6. Mettre le livrable à disposition (onglet Actions, conservé 30 jours)
+      - name: Publier le zip du build
+        uses: actions/upload-artifact@v4
+        with:
+          name: EasyDMX-windows
+          path: livraison/
+          retention-days: 30
+
+      # 7. Pour un tag de version uniquement : créer une Release avec le zip
+      - name: Zipper pour la Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        run: Compress-Archive -Path livraison/* -DestinationPath "EasyDMX-${{ github.ref_name }}-windows.zip"
+
+      - name: Publier la Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: EasyDMX-${{ github.ref_name }}-windows.zip

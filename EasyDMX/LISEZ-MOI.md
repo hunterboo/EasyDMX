@@ -53,3 +53,14 @@ remembered on this computer; EasyDMX Projection uses the chosen language the nex
 
 Pour traduire un nouveau texte : l'écrire en français avec `fr ("...")` et ajouter sa traduction dans
 `Source/Langue.cpp`.
+
+## Compilation automatique sur GitHub (GitHub Actions)
+
+Le fichier `.github/workflows/build-windows.yml` compile EasyDMX sur une machine Windows de GitHub,
+avec les mêmes étapes que « Générer > Tout générer ».
+
+- **Quand** : à chaque push sur `main`, ou à la demande (onglet **Actions** > **Build Windows** > **Run workflow**).
+- **Résultat** : en bas de la page du run, le zip **EasyDMX-windows** (VST3, `EasyDMX.exe`, `EasyDMX Projection.exe`),
+  conservé 30 jours. Compter 10 à 15 minutes.
+- **Version publiée** : créer un tag `v0.2.0` (par exemple) publie aussi le zip dans **Releases**.
+- Les exe ne sont pas signés : Windows SmartScreen peut demander une confirmation au premier lancement.
