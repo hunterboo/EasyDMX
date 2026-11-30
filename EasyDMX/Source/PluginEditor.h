@@ -35,6 +35,8 @@ public:
 
 private:
     void timerCallback() override;
+    void appliquerTextes();      // textes du bandeau (langue courante)
+    void construireOnglets();    // (re)crée les onglets, par exemple après un changement de langue
 
     EasyDmxProcessor& proc;
 
@@ -47,10 +49,10 @@ private:
     juce::Slider master;
     juce::TextButton boutonNoir, boutonNoirImage;
 
-    OngletPatch ongletPatch;
-    OngletFaders ongletFaders;
-    OngletPresets ongletPresets;
-    OngletReglages ongletReglages;
+    std::unique_ptr<OngletPatch> ongletPatch;
+    std::unique_ptr<OngletFaders> ongletFaders;
+    std::unique_ptr<OngletPresets> ongletPresets;
+    std::unique_ptr<OngletReglages> ongletReglages;
     juce::TabbedComponent onglets { juce::TabbedButtonBar::TabsAtTop };
     juce::TooltipWindow infobulles { this, 500 };
 

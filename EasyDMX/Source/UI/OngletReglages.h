@@ -15,6 +15,7 @@ public:
     void rafraichir();
 
     std::function<void()> onShowRemplace;   // l'éditeur reconstruit les autres onglets
+    std::function<void()> onLangueChangee;  // l'éditeur reconstruit toute l'interface
 
 private:
     void nouveau();
@@ -35,6 +36,8 @@ private:
     juce::Label titreProjection, labelEcran, cheminExe, aideProjection, cheminMedias;
     juce::ComboBox ecran;
     juce::TextButton bChoisirExe, bLancer, bDossierMedias;
+    juce::Label titreLangue, labelLangue, aideLangue;
+    juce::ComboBox langue;
     std::unique_ptr<juce::FileChooser> selecteur;
     bool majEnCours = false;
 };

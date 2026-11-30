@@ -1,4 +1,5 @@
 #include "Show.h"
+#include "../Langue.h"
 #include <cmath>
 #include <algorithm>
 #include <numeric>
@@ -104,7 +105,7 @@ Show Show::parDefaut()
                 s.cadenas[(size_t) (p.adresse + i - 1)] = 0;
 
     Banque b;
-    b.nom = "Banque 1";
+    b.nom = easydmx::tr ("Banque 1");
     s.banques.push_back (b);
     return s;
 }
@@ -337,7 +338,7 @@ void Show::depuisVar (const juce::var& v)
     if (banques.empty())
     {
         Banque b;
-        b.nom = "Banque 1";
+        b.nom = easydmx::tr ("Banque 1");
         banques.push_back (b);
     }
 }

@@ -1,5 +1,6 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
+#include "Langue.h"
 #include "Preferences.h"
 
 EasyDmxProcessor::EasyDmxProcessor()
@@ -107,7 +108,7 @@ bool EasyDmxProcessor::ouvrirShow (const juce::File& f, juce::String& erreur)
     Show s;
     if (! s.depuisJson (f.loadFileAsString()))
     {
-        erreur = juce::String::fromUTF8 ("Ce fichier n'est pas un show valide : ") + f.getFileName();
+        erreur = easydmx::tr ("Ce fichier n'est pas un show valide : ") + f.getFileName();
         return false;
     }
 

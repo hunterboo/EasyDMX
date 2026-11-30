@@ -3,10 +3,12 @@
 #include <juce_gui_basics/juce_gui_basics.h>
 #include <juce_audio_basics/juce_audio_basics.h>
 #include <functional>
+#include "../Langue.h"
 
 namespace ui
 {
-    inline juce::String fr (const char* texte) { return juce::String::fromUTF8 (texte); }
+    // Texte d'interface écrit en français, traduit en anglais si l'interface est en anglais
+    inline juce::String fr (const char* texte) { return easydmx::tr (texte); }
 
     const juce::Colour fond        { 0xff1e2430 };
     const juce::Colour panneau     { 0xff2a3140 };

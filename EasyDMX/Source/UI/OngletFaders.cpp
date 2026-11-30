@@ -51,7 +51,7 @@ BandeFader::BandeFader (Moteur& m, int c, const CanalProfil& cp)
     nom.setColour (juce::Label::textColourId, texteClair);
     nom.setMinimumHorizontalScale (0.75f);
     nom.setBorderSize (juce::BorderSize<int> (0));
-    nom.setTooltip (n + " (canal " + juce::String (canal) + fr (") : cliquer pour régler son oscillateur"));
+    nom.setTooltip (n + fr (" (canal ") + juce::String (canal) + fr (") : cliquer pour régler son oscillateur"));
     nom.setInterceptsMouseClicks (false, false);
     addAndMakeVisible (nom);
 
@@ -310,22 +310,22 @@ PanneauOscillateur::PanneauOscillateur (Moteur& m) : moteur (m)
     titre.setColour (juce::Label::textColourId, accent);
     addAndMakeVisible (titre);
 
-    actif.setButtonText ("Actif");
+    actif.setButtonText (fr ("Actif"));
     actif.setColour (juce::ToggleButton::textColourId, texteClair);
     actif.onClick = [this] { appliquer(); };
     addAndMakeVisible (actif);
 
-    forme.addItem ("Sinus", 1);
-    forme.addItem ("Triangle", 2);
-    forme.addItem ("Scie montante", 3);
-    forme.addItem ("Scie descendante", 4);
+    forme.addItem (fr ("Sinus"), 1);
+    forme.addItem (fr ("Triangle"), 2);
+    forme.addItem (fr ("Scie montante"), 3);
+    forme.addItem (fr ("Scie descendante"), 4);
     forme.addItem (fr ("Carré"), 5);
     forme.addItem (fr ("Aléatoire"), 6);
     forme.onChange = [this] { appliquer(); };
     addAndMakeVisible (forme);
 
     for (int i = 0; i < (int) std::size (vitesses); ++i)
-        vitesse.addItem (vitesses[i].nom, i + 1);
+        vitesse.addItem (fr (vitesses[i].nom), i + 1);
     vitesse.onChange = [this] { appliquer(); };
     addAndMakeVisible (vitesse);
 
@@ -402,7 +402,7 @@ void PanneauOscillateur::afficher (int c)
             nomCanal = moteur.show.projecteurs[(size_t) p].nom + fr (" · ") + cp->nom;
     }
 
-    titre.setText (ok ? fr ("Oscillateur : ") + nomCanal + " (canal " + juce::String (canal) + ")"
+    titre.setText (ok ? fr ("Oscillateur : ") + nomCanal + fr (" (canal ") + juce::String (canal) + ")"
                       : fr ("Oscillateur : cliquez sur le nom d'un fader pour le régler"),
                    juce::dontSendNotification);
 
@@ -446,6 +446,7 @@ OngletFaders::OngletFaders (Moteur& m) : moteur (m), contenu (m), oscillateur (m
     contenu.onSelection = [this] (int c) { oscillateur.afficher (c); };
 
     // Enregistre les faders et oscillateurs courants dans le preset actif, sans changer d'onglet
+    bModifierPreset.setButtonText (fr ("Modifier le preset"));
     styleBouton (bModifierPreset);
     bModifierPreset.setTooltip (fr ("Enregistre les valeurs des faders et les oscillateurs dans le preset en cours"));
     bModifierPreset.setEnabled (false);

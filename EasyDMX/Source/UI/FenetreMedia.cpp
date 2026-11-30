@@ -23,9 +23,9 @@ EditeurMedia::EditeurMedia (const Reglages& r, Callback cb) : reglages (r), onVa
     addAndMakeVisible (aide);
 
     choisir.setButtonText (fr ("Choisir…"));
-    retirer.setButtonText ("Retirer");
-    valider.setButtonText ("Valider");
-    annuler.setButtonText ("Annuler");
+    retirer.setButtonText (fr ("Retirer"));
+    valider.setButtonText (fr ("Valider"));
+    annuler.setButtonText (fr ("Annuler"));
     for (auto* b : { &choisir, &retirer, &valider, &annuler })
     {
         styleBouton (*b);
@@ -61,12 +61,12 @@ EditeurMedia::EditeurMedia (const Reglages& r, Callback cb) : reglages (r), onVa
         addAndMakeVisible (*t);
     }
 
-    labelFin.setText ("Fin de la vidéo :", juce::dontSendNotification);
+    labelFin.setText (fr ("Fin de la vidéo :"), juce::dontSendNotification);
     labelFin.setColour (juce::Label::textColourId, texteClair);
     addAndMakeVisible (labelFin);
     fin.addItem (fr ("Figer sur la dernière image"), 1);
-    fin.addItem ("En boucle", 2);
-    fin.addItem ("Fondu au noir", 3);
+    fin.addItem (fr ("En boucle"), 2);
+    fin.addItem (fr ("Fondu au noir"), 3);
     fin.setSelectedId (reglages.fin + 1, juce::dontSendNotification);
     addAndMakeVisible (fin);
 

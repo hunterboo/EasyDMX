@@ -1,4 +1,5 @@
 #include "EnttecOpenDmx.h"
+#include "Langue.h"
 #include <algorithm>
 
 namespace
@@ -60,12 +61,12 @@ juce::String EnttecOpenDmx::getMessage() const
 {
     switch (etat.load())
     {
-        case Etat::Connecte:       return juce::String::fromUTF8 ("Enttec Open DMX connectée");
-        case Etat::Absent:         return juce::String::fromUTF8 ("Aucune Enttec détectée (branchée ?)");
-        case Etat::Occupe:         return juce::String::fromUTF8 ("Enttec déjà utilisée (Show Buddy ou une autre instance ?)");
-        case Etat::PiloteManquant: return juce::String::fromUTF8 ("Pilote FTDI (ftd2xx.dll) introuvable");
+        case Etat::Connecte:       return easydmx::tr ("Enttec Open DMX connectée");
+        case Etat::Absent:         return easydmx::tr ("Aucune Enttec détectée (branchée ?)");
+        case Etat::Occupe:         return easydmx::tr ("Enttec déjà utilisée (Show Buddy ou une autre instance ?)");
+        case Etat::PiloteManquant: return easydmx::tr ("Pilote FTDI (ftd2xx.dll) introuvable");
         case Etat::Arrete:
-        default:                   return juce::String::fromUTF8 ("Sortie DMX arrêtée");
+        default:                   return easydmx::tr ("Sortie DMX arrêtée");
     }
 }
 

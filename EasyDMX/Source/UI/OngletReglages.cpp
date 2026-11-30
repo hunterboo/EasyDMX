@@ -34,10 +34,10 @@ namespace
 
 OngletReglages::OngletReglages (EasyDmxProcessor& p) : proc (p)
 {
-    titreFichier.setText ("Fichier de show", juce::dontSendNotification);
-    titreMidi.setText ("Canaux MIDI", juce::dontSendNotification);
-    labelPresets.setText ("Presets :", juce::dontSendNotification);
-    labelBanques.setText ("Banques :", juce::dontSendNotification);
+    titreFichier.setText (fr ("Fichier de show"), juce::dontSendNotification);
+    titreMidi.setText (fr ("Canaux MIDI"), juce::dontSendNotification);
+    labelPresets.setText (fr ("Presets :"), juce::dontSendNotification);
+    labelBanques.setText (fr ("Banques :"), juce::dontSendNotification);
     aideMidi.setText (fr ("Note N sur le canal des presets = preset N de la banque active. "
                           "Note N sur le canal des banques = banque N. "
                           "\"Tous\" accepte tous les canaux sauf celui des banques."),
@@ -58,7 +58,7 @@ OngletReglages::OngletReglages (EasyDmxProcessor& p) : proc (p)
 
     bNouveau.setButtonText (fr ("Nouveau (parc par défaut)"));
     bOuvrir.setButtonText (fr ("Ouvrir…"));
-    bEnregistrer.setButtonText ("Enregistrer");
+    bEnregistrer.setButtonText (fr ("Enregistrer"));
     bEnregistrerSous.setButtonText (fr ("Enregistrer sous…"));
     bNouveau.onClick = [this] { nouveau(); };
     bOuvrir.onClick = [this] { ouvrir(); };
@@ -70,11 +70,11 @@ OngletReglages::OngletReglages (EasyDmxProcessor& p) : proc (p)
         addAndMakeVisible (*b);
     }
 
-    canalPresets.addItem ("Tous", 100);
+    canalPresets.addItem (fr ("Tous"), 100);
     for (int c = 1; c <= 16; ++c)
     {
-        canalPresets.addItem ("Canal " + juce::String (c), c);
-        canalBanques.addItem ("Canal " + juce::String (c), c);
+        canalPresets.addItem (fr ("Canal ") + juce::String (c), c);
+        canalBanques.addItem (fr ("Canal ") + juce::String (c), c);
     }
     canalPresets.onChange = [this] { appliquerCanaux(); };
     canalBanques.onChange = [this] { appliquerCanaux(); };
@@ -82,7 +82,7 @@ OngletReglages::OngletReglages (EasyDmxProcessor& p) : proc (p)
     addAndMakeVisible (canalBanques);
 
     // --- Projection d'images et de vidéos
-    titreProjection.setText ("Projection (images et vidéos)", juce::dontSendNotification);
+    titreProjection.setText (fr ("Projection (images et vidéos)"), juce::dontSendNotification);
     titreProjection.setFont (police (15.0f, juce::Font::bold));
     titreProjection.setColour (juce::Label::textColourId, accent);
     labelEcran.setText (fr ("Écran :"), juce::dontSendNotification);
@@ -108,7 +108,7 @@ OngletReglages::OngletReglages (EasyDmxProcessor& p) : proc (p)
     addAndMakeVisible (ecran);
 
     bChoisirExe.setButtonText (fr ("Emplacement de l'application…"));
-    bLancer.setButtonText ("Lancer la projection");
+    bLancer.setButtonText (fr ("Lancer la projection"));
     bChoisirExe.onClick = [this] { choisirExeProjection(); };
     bLancer.onClick = [this] { lancerProjection(); };
     bDossierMedias.setButtonText (fr ("Dossier des médias…"));
@@ -122,6 +122,33 @@ OngletReglages::OngletReglages (EasyDmxProcessor& p) : proc (p)
         styleBouton (*b);
         addAndMakeVisible (*b);
     }
+
+    // --- Langue de l'interface
+    titreLangue.setText (fr ("Langue"), juce::dontSendNotification);
+    titreLangue.setFont (police (15.0f, juce::Font::bold));
+    titreLangue.setColour (juce::Label::textColourId, accent);
+    labelLangue.setText (fr ("Langue :"), juce::dontSendNotification);
+    labelLangue.setColour (juce::Label::textColourId, texteClair);
+    aideLangue.setText (fr ("Changement immédiat, mémorisé sur cet ordinateur."),
+                        juce::dontSendNotification);
+    aideLangue.setColour (juce::Label::textColourId, texteDoux);
+    for (auto* lbl : { &titreLangue, &labelLangue, &aideLangue })
+        addAndMakeVisible (*lbl);
+
+    // Noms des langues toujours écrits dans leur propre langue
+    langue.addItem (fr ("Automatique (langue de Windows)"), 1 + (int) easydmx::ChoixLangue::Automatique);
+    langue.addItem (juce::String::fromUTF8 ("Français"), 1 + (int) easydmx::ChoixLangue::Francais);
+    langue.addItem ("English", 1 + (int) easydmx::ChoixLangue::Anglais);
+    langue.setSelectedId (1 + (int) easydmx::choixLangue(), juce::dontSendNotification);
+    langue.onChange = [this]
+    {
+        const auto choix = (easydmx::ChoixLangue) (langue.getSelectedId() - 1);
+        const bool avant = easydmx::interfaceEnAnglais();
+        easydmx::choisirLangue (choix);
+        if (easydmx::interfaceEnAnglais() != avant && onLangueChangee != nullptr)
+            onLangueChangee();
+    };
+    addAndMakeVisible (langue);
 
     rafraichir();
 }
@@ -236,6 +263,14 @@ void OngletReglages::resized()
     l4.removeFromLeft (10);
     cheminMedias.setBounds (l4);
     aideProjection.setBounds (zone.removeFromTop (40));
+
+    zone.removeFromTop (12);
+    auto l5 = zone.removeFromTop (32);
+    titreLangue.setBounds (l5.removeFromLeft (110));
+    labelLangue.setBounds (l5.removeFromLeft (90));
+    langue.setBounds (l5.removeFromLeft (300).reduced (2));
+    l5.removeFromLeft (12);
+    aideLangue.setBounds (l5);
 }
 
 void OngletReglages::rafraichir()
@@ -283,9 +318,9 @@ void OngletReglages::appliquerCanaux()
 
 void OngletReglages::nouveau()
 {
-    juce::AlertWindow::showOkCancelBox (juce::MessageBoxIconType::QuestionIcon, "Nouveau show",
+    juce::AlertWindow::showOkCancelBox (juce::MessageBoxIconType::QuestionIcon, fr ("Nouveau show"),
         fr ("Remplacer le show actuel par le parc par défaut (4 projecteurs, une banque vide) ?"),
-        "Remplacer", "Annuler", this,
+        fr ("Remplacer"), fr ("Annuler"), this,
         juce::ModalCallbackFunction::create ([this] (int r)
         {
             if (r != 1)
@@ -301,7 +336,7 @@ void OngletReglages::nouveau()
 void OngletReglages::ouvrir()
 {
     dossierShows().createDirectory();
-    selecteur = std::make_unique<juce::FileChooser> ("Ouvrir un show", dossierShows(), "*.json");
+    selecteur = std::make_unique<juce::FileChooser> (fr ("Ouvrir un show"), dossierShows(), "*.json");
     selecteur->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles,
                             [this] (const juce::FileChooser& fc)
     {
@@ -312,7 +347,7 @@ void OngletReglages::ouvrir()
         juce::String err;
         if (! proc.ouvrirShow (f, err))
         {
-            message (this, "Ouverture impossible", err);
+            message (this, fr ("Ouverture impossible"), err);
             return;
         }
         rafraichir();
@@ -330,7 +365,7 @@ void OngletReglages::enregistrer()
     }
 
     if (! proc.enregistrerShow (proc.fichierShow))
-        message (this, "Enregistrement impossible", proc.fichierShow.getFullPathName());
+        message (this, fr ("Enregistrement impossible"), proc.fichierShow.getFullPathName());
     rafraichir();
 }
 
@@ -339,7 +374,7 @@ void OngletReglages::enregistrerSous()
     dossierShows().createDirectory();
     const auto defaut = proc.fichierShow != juce::File() ? proc.fichierShow
                                                          : dossierShows().getChildFile ("Mon show.json");
-    selecteur = std::make_unique<juce::FileChooser> ("Enregistrer le show", defaut, "*.json");
+    selecteur = std::make_unique<juce::FileChooser> (fr ("Enregistrer le show"), defaut, "*.json");
     selecteur->launchAsync (juce::FileBrowserComponent::saveMode
                                 | juce::FileBrowserComponent::canSelectFiles
                                 | juce::FileBrowserComponent::warnAboutOverwriting,
@@ -352,7 +387,7 @@ void OngletReglages::enregistrerSous()
             f = f.withFileExtension ("json");
 
         if (! proc.enregistrerShow (f))
-            message (this, "Enregistrement impossible", f.getFullPathName());
+            message (this, fr ("Enregistrement impossible"), f.getFullPathName());
         rafraichir();
     });
 }

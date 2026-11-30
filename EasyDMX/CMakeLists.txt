@@ -29,6 +29,7 @@ juce_add_plugin(EasyDMX
 
 target_sources(EasyDMX PRIVATE
     Source/PluginProcessor.cpp
+    Source/Langue.cpp
     Source/PluginEditor.cpp
     Source/EnttecOpenDmx.cpp
     Source/Moteur.cpp
@@ -67,7 +68,8 @@ juce_add_gui_app(EasyDMXProjection
     PRODUCT_NAME     "EasyDMX Projection")
 
 target_sources(EasyDMXProjection PRIVATE
-    Source/Projection/Main.cpp)
+    Source/Projection/Main.cpp
+    Source/Langue.cpp)
 
 target_compile_definitions(EasyDMXProjection PRIVATE
     JUCE_WEB_BROWSER=0

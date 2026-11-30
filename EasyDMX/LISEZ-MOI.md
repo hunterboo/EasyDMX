@@ -40,3 +40,16 @@ Les shows sont enregistrés par défaut dans `Documents\EasyDMX`, avec leurs mé
 4. **Sur un autre ordinateur**, si les images n'apparaissent pas : **Réglages > Dossier des médias…** et choisir le dossier
    qui contient les images (sous-dossiers compris). EasyDMX retrouve chaque média par son nom de fichier.
 5. Le bouton **NOIR IMAGE** du bandeau masque la projection sans toucher à la lumière.
+
+## Langue / Language
+
+L'interface est en français si Windows est en français, en anglais sinon. Pour la changer :
+onglet **Réglages > Langue** (Automatique, Français ou English). Le changement est immédiat et mémorisé
+sur cet ordinateur ; EasyDMX Projection prend la langue choisie à son prochain lancement.
+
+The interface is in French when Windows is in French, in English otherwise. To change it:
+**Settings > Language** tab (Automatic, Français or English). The change applies immediately and is
+remembered on this computer; EasyDMX Projection uses the chosen language the next time it starts.
+
+Pour traduire un nouveau texte : l'écrire en français avec `fr ("...")` et ajouter sa traduction dans
+`Source/Langue.cpp`.

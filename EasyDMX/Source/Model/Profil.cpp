@@ -1,4 +1,5 @@
 #include "Profil.h"
+#include "../Langue.h"
 
 // ---------------------------------------------------------------- Typologie
 namespace typologie
@@ -7,26 +8,27 @@ namespace typologie
     {
         switch (t)
         {
-            case TypeCanal::Intensite: return juce::String::fromUTF8 ("Intensité");
-            case TypeCanal::Couleur:   return "Couleur";
-            case TypeCanal::Strobe:    return "Strobe";
-            case TypeCanal::Mouvement: return "Mouvement";
-            case TypeCanal::Vitesse:   return "Vitesse";
-            case TypeCanal::Mode:      return "Mode / Programme";
+            case TypeCanal::Intensite: return easydmx::tr ("Intensité");
+            case TypeCanal::Couleur:   return easydmx::tr ("Couleur");
+            case TypeCanal::Strobe:    return easydmx::tr ("Strobe");
+            case TypeCanal::Mouvement: return easydmx::tr ("Mouvement");
+            case TypeCanal::Vitesse:   return easydmx::tr ("Vitesse");
+            case TypeCanal::Mode:      return easydmx::tr ("Mode / Programme");
             case TypeCanal::Autre:
-            default:                   return "Autre";
+            default:                   return easydmx::tr ("Autre");
         }
     }
 
     juce::String abrege (TypeCanal t)
     {
+        const bool en = easydmx::interfaceEnAnglais();
         switch (t)
         {
             case TypeCanal::Intensite: return "INT";
             case TypeCanal::Couleur:   return {};
             case TypeCanal::Strobe:    return "STR";
-            case TypeCanal::Mouvement: return "MVT";
-            case TypeCanal::Vitesse:   return "VIT";
+            case TypeCanal::Mouvement: return en ? "MOV" : "MVT";
+            case TypeCanal::Vitesse:   return en ? "SPD" : "VIT";
             case TypeCanal::Mode:      return "MODE";
             case TypeCanal::Autre:
             default:                   return "-";
@@ -86,7 +88,7 @@ namespace typologie
     {
         for (const auto& t : teintes())
             if (juce::Colour (t.argb) == c)
-                return juce::String::fromUTF8 (t.nom);
+                return easydmx::tr (t.nom);
         return {};
     }
 }
@@ -217,7 +219,7 @@ bool Profil::importerDmxis (const juce::File& fichier, Profil& resultat, juce::S
 {
     if (! fichier.existsAsFile())
     {
-        erreur = juce::String::fromUTF8 ("Fichier introuvable : ") + fichier.getFullPathName();
+        erreur = easydmx::tr ("Fichier introuvable : ") + fichier.getFullPathName();
         return false;
     }
 
@@ -257,7 +259,7 @@ bool Profil::importerDmxisTexte (const juce::String& texte, const juce::String& 
         {
             if (p.canaux.empty())
             {
-                erreur = juce::String::fromUTF8 ("Plage trouvée avant tout nom de canal : ") + ligne;
+                erreur = easydmx::tr ("Plage trouvée avant tout nom de canal : ") + ligne;
                 return false;
             }
 
@@ -283,7 +285,7 @@ bool Profil::importerDmxisTexte (const juce::String& texte, const juce::String& 
 
     if (p.canaux.empty())
     {
-        erreur = juce::String::fromUTF8 ("Aucun canal trouvé dans le profil.");
+        erreur = easydmx::tr ("Aucun canal trouvé dans le profil.");
         return false;
     }
 

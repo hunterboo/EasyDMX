@@ -1,4 +1,5 @@
 #include "Moteur.h"
+#include "Langue.h"
 
 Moteur::Moteur (EnttecOpenDmx& s) : sortie (s)
 {
@@ -40,7 +41,7 @@ void Moteur::majTopologie()
     if (show.banques.empty())
     {
         Banque b;
-        b.nom = "Banque 1";
+        b.nom = easydmx::tr ("Banque 1");
         show.banques.push_back (b);
     }
     banqueActive = juce::jlimit (0, (int) show.banques.size() - 1, banqueActive);

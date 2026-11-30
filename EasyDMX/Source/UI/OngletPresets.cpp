@@ -175,7 +175,7 @@ void OngletPresets::ModelePresets::listBoxItemDoubleClicked (int, const juce::Mo
 // ---------------------------------------------------------------- Onglet
 OngletPresets::OngletPresets (Moteur& m) : moteur (m)
 {
-    titreBanques.setText ("Banques (canal MIDI des banques)", juce::dontSendNotification);
+    titreBanques.setText (fr ("Banques (canal MIDI des banques)"), juce::dontSendNotification);
     titrePresets.setText (fr ("Presets de la banque active : un clic rappelle la scène"), juce::dontSendNotification);
     labelFondu.setText (fr ("Fondu du preset :"), juce::dontSendNotification);
     aide.setText (fr ("\"Nouveau\" et \"Enregistrer\" capturent l'état actuel des faders. "
@@ -225,8 +225,8 @@ OngletPresets::OngletPresets (Moteur& m) : moteur (m)
     styleCurseur (fondu);
     addAndMakeVisible (fondu);
 
-    uniteFondu.addItem ("secondes", 1);
-    uniteFondu.addItem ("temps (au tempo)", 2);
+    uniteFondu.addItem (fr ("secondes"), 1);
+    uniteFondu.addItem (fr ("temps (au tempo)"), 2);
     uniteFondu.onChange = [this] { appliquerFondu(); };
     addAndMakeVisible (uniteFondu);
 
@@ -339,7 +339,7 @@ void OngletPresets::appliquerFondu()
 
 void OngletPresets::nouvelleBanque()
 {
-    demanderTexte (this, "Nom de la nouvelle banque", "Nouvelle banque", [this] (juce::String nom)
+    demanderTexte (this, fr ("Nom de la nouvelle banque"), fr ("Nouvelle banque"), [this] (juce::String nom)
     {
         if (nom.isEmpty())
             return;
@@ -366,7 +366,7 @@ void OngletPresets::renommerBanque()
             return;
         nom = moteur.show.banques[(size_t) b].nom;
     }
-    demanderTexte (this, "Nom de la banque", nom, [this, b] (juce::String nouveau)
+    demanderTexte (this, fr ("Nom de la banque"), nom, [this, b] (juce::String nouveau)
     {
         if (nouveau.isEmpty())
             return;
@@ -386,14 +386,14 @@ void OngletPresets::supprimerBanque()
         const juce::ScopedLock l (moteur.verrou);
         if (moteur.show.banques.size() <= 1)
         {
-            message (this, "Suppression impossible", fr ("Il faut garder au moins une banque."));
+            message (this, fr ("Suppression impossible"), fr ("Il faut garder au moins une banque."));
             return;
         }
         nom = moteur.show.banques[(size_t) moteur.banqueActive].nom;
     }
 
-    juce::AlertWindow::showOkCancelBox (juce::MessageBoxIconType::QuestionIcon, "Supprimer la banque",
-        fr ("Supprimer la banque \"") + nom + fr ("\" et tous ses presets ?"), "Supprimer", "Annuler", this,
+    juce::AlertWindow::showOkCancelBox (juce::MessageBoxIconType::QuestionIcon, fr ("Supprimer la banque"),
+        fr ("Supprimer la banque \"") + nom + fr ("\" et tous ses presets ?"), fr ("Supprimer"), fr ("Annuler"), this,
         juce::ModalCallbackFunction::create ([this] (int r)
         {
             if (r != 1)
@@ -464,7 +464,7 @@ void OngletPresets::renommerPreset()
             return;
         nom = moteur.show.banques[(size_t) b].presets[(size_t) p].nom;
     }
-    demanderTexte (this, "Nom du preset", nom, [this, b, p] (juce::String nouveau)
+    demanderTexte (this, fr ("Nom du preset"), nom, [this, b, p] (juce::String nouveau)
     {
         if (nouveau.isEmpty())
             return;

@@ -113,7 +113,7 @@ private:
         int choisi = 0;
         for (int i = 0; i < (int) liste.size(); ++i)
         {
-            teinte.addItem (juce::String::fromUTF8 (liste[(size_t) i].nom), i + 1);
+            teinte.addItem (fr (liste[(size_t) i].nom), i + 1);
             if (juce::Colour (liste[(size_t) i].argb) == canal.teinte)
                 choisi = i + 1;
         }
@@ -175,7 +175,7 @@ EditeurTypologie::EditeurTypologie (const Profil& p, bool verrouPropose, Callbac
     : profil (p), proposerVerrou (verrouPropose), onValider (std::move (cb))
 {
     entete.setText (profil.fabricant + "  -  " + profil.modele + "  (" + juce::String (profil.nbCanaux())
-                        + " canaux)", juce::dontSendNotification);
+                        + fr (" canaux)"), juce::dontSendNotification);
     entete.setFont (police (16.0f, juce::Font::bold));
     entete.setColour (juce::Label::textColourId, accent);
     addAndMakeVisible (entete);
@@ -200,8 +200,8 @@ EditeurTypologie::EditeurTypologie (const Profil& p, bool verrouPropose, Callbac
     masterSurCouleurs.setColour (juce::ToggleButton::textColourId, texteClair);
     addAndMakeVisible (masterSurCouleurs);
 
-    boutonValider.setButtonText ("Valider");
-    boutonAnnuler.setButtonText ("Annuler");
+    boutonValider.setButtonText (fr ("Valider"));
+    boutonAnnuler.setButtonText (fr ("Annuler"));
     boutonValider.onClick = [this] { valider(); };
     boutonAnnuler.onClick = [this] { fermer(); };
     styleBouton (boutonValider);

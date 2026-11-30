@@ -5,10 +5,11 @@
 #include <juce_osc/juce_osc.h>
 #include <juce_video/juce_video.h>
 #include "Protocole.h"
+#include "../Langue.h"
 
 namespace
 {
-    juce::String fr (const char* t) { return juce::String::fromUTF8 (t); }
+    juce::String fr (const char* t) { return easydmx::tr (t); }
 
     juce::Rectangle<int> ajuster (juce::Rectangle<int> image, juce::Rectangle<int> zone)
     {

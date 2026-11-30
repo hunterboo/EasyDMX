@@ -102,7 +102,7 @@ void DetailProjecteur::paint (juce::Graphics& g)
         auto ligne = zone.removeFromTop (20);
 
         g.setColour (texteDoux);
-        g.drawText ("ch " + juce::String (canal), ligne.removeFromLeft (60), juce::Justification::centredLeft);
+        g.drawText (fr ("ch ") + juce::String (canal), ligne.removeFromLeft (60), juce::Justification::centredLeft);
         g.setColour (texteClair);
         g.drawText (c.nom, ligne.removeFromLeft (110), juce::Justification::centredLeft, true);
 
@@ -139,7 +139,7 @@ void DetailProjecteur::paint (juce::Graphics& g)
 // ---------------------------------------------------------------- Onglet
 OngletPatch::OngletPatch (Moteur& m) : moteur (m), grille (m), detail (m)
 {
-    titreListe.setText ("Projecteurs", juce::dontSendNotification);
+    titreListe.setText (fr ("Projecteurs"), juce::dontSendNotification);
     titreGrille.setText (fr ("Univers 1 : 512 canaux (rouge = chevauchement, barré orange = canal verrouillé)"),
                          juce::dontSendNotification);
     for (auto* lbl : { &titreListe, &titreGrille, &infoConflits })
@@ -159,9 +159,9 @@ OngletPatch::OngletPatch (Moteur& m) : moteur (m), grille (m), detail (m)
     addAndMakeVisible (detail);
 
     boutonAjouter.setButtonText (fr ("Ajouter (profil DMXis)…"));
-    boutonRenommer.setButtonText ("Renommer");
+    boutonRenommer.setButtonText (fr ("Renommer"));
     boutonAdresse.setButtonText (fr ("Adresse…"));
-    boutonSupprimer.setButtonText ("Supprimer");
+    boutonSupprimer.setButtonText (fr ("Supprimer"));
     boutonAjouter.onClick   = [this] { ajouterProjecteur(); };
     boutonRenommer.onClick  = [this] { renommer(); };
     boutonAdresse.onClick   = [this] { changerAdresse(); };
@@ -367,7 +367,7 @@ void OngletPatch::renommer()
         nom = moteur.show.projecteurs[(size_t) i].nom;
     }
 
-    demanderTexte (this, "Nom du projecteur", nom, [this, i] (juce::String nouveau)
+    demanderTexte (this, fr ("Nom du projecteur"), nom, [this, i] (juce::String nouveau)
     {
         if (nouveau.isEmpty())
             return;
@@ -517,7 +517,7 @@ void OngletPatch::changerOrdre()
             fr ("La position n°") + juce::String (nouveau) + fr (" est déjà occupée par \"") + nomOccupant + "\".\n\n"
                 + fr ("Déplacer \"") + nomOccupant + fr ("\" en n°") + juce::String (ordre)
                 + fr (" (la position libérée par \"") + nom + "\") ?",
-            fr ("Déplacer"), "Annuler", this,
+            fr ("Déplacer"), fr ("Annuler"), this,
             juce::ModalCallbackFunction::create ([appliquer] (int r)
             {
                 if (r == 1)
